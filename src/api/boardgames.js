@@ -1,54 +1,32 @@
 import { db } from "../config/firebase";
 import {
   addDoc,
-  onSnapshot,
   collection,
   deleteDoc,
   doc,
+  onSnapshot,
   updateDoc,
 } from "firebase/firestore";
+import { normalizeBoardgame } from "../utils/boardgames";
 
 const boardgamesCollectionRef = collection(db, "Boardgames");
 
-// Geeft een functie terug waarmee je de listener weer stopt
-export const subscribeToBoardgames = (onChange) =>
+// Eén listener: na de eerste keer laden kosten alleen wijzigingen nog reads.
+// Geeft een functie terug waarmee je de listener weer stopt.
+export const subscribeToBoardgames = (onChange, onError) =>
   onSnapshot(
     boardgamesCollectionRef,
-    (snapshot) => {
-      onChange(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-    },
-    (error) => {
-      console.error("Error getting boardgames: ", error);
-    }
+    (snapshot) =>
+      onChange(
+        snapshot.docs.map((doc) => normalizeBoardgame(doc.id, doc.data()))
+      ),
+    onError
   );
 
-export const addBoardgame = async (boardgameData) => {
-  try {
-    await addDoc(boardgamesCollectionRef, boardgameData);
-    console.log("Boardgame added successfully!");
-  } catch (error) {
-    console.error("Error adding boardgame: ", error);
-  }
-};
+export const addBoardgame = (boardgameData) =>
+  addDoc(boardgamesCollectionRef, boardgameData);
 
-export const editBoardgame = async (id) => {
-  const boardgameDocRef = doc(db, "Boardgames", id);
-  try {
-    await updateDoc(boardgameDocRef, {
-      name: "30 Seconds",
-    });
-    console.log("Boardgame updated successfully!");
-  } catch (error) {
-    console.error("Error updating boardgame: ", error);
-  }
-};
+export const updateBoardgame = (id, changes) =>
+  updateDoc(doc(db, "Boardgames", id), changes);
 
-export const deleteBoardgame = async (id) => {
-  const boardgameDocRef = doc(db, "Boardgames", id);
-  try {
-    await deleteDoc(boardgameDocRef);
-    console.log("Boardgame deleted successfully!");
-  } catch (error) {
-    console.error("Error deleting boardgame: ", error);
-  }
-};
+export const deleteBoardgame = (id) => deleteDoc(doc(db, "Boardgames", id));

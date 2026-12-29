@@ -1,35 +1,46 @@
-import React, { useEffect, useState } from "react";
-import "./App.css";
+import React, { useEffect, useMemo, useState } from "react";
+import { logout, subscribeToAuth } from "./api/auth";
 import {
-  subscribeToBoardgames,
   addBoardgame,
   deleteBoardgame,
+  subscribeToBoardgames,
+  updateBoardgame,
 } from "./api/boardgames";
 import { getUserRole } from "./api/roles";
-import BoardgameList from "./components/BoardgameList";
-import NewBoardgameForm from "./components/NewBoardgameForm";
 import Auth from "./components/Auth";
-import SortBoardgames from "./components/SortBoardgames";
-import Logout from "./components/Logout";
-import SearchBoardgames from "./components/SearchBoardgames";
-import FilterBoardgames from "./components/Filter/FilterBoardgames";
-import { IoAdd, IoFilter } from "react-icons/io5";
+import BoardgameDetail from "./components/BoardgameDetail";
+import BoardgameForm from "./components/BoardgameForm";
+import BoardgameList, {
+  BoardgameListSkeleton,
+} from "./components/BoardgameList";
+import Filters from "./components/Filters";
+import Header from "./components/Header";
+import {
+  countActiveFilters,
+  EMPTY_FILTERS,
+  getFilterOptions,
+  getVisibleBoardgames,
+} from "./utils/boardgames";
 
 export default function App() {
-  const [boardgamesList, setBoardgamesList] = useState([]);
-  const [sortedBoardgamesList, setSortedBoardgamesList] = useState([]);
-  const [searchedBoardgames, setSearchedBoardgames] = useState([]);
-  const [filteredBoardgames, setFilteredBoardgames] = useState([]);
-  const [randomBoardgame, setRandomBoardgame] = useState([]);
-  const [user, setUser] = useState(null);
-  const [showForm, setShowForm] = useState(false);
-  const [showFilter, setShowFilter] = useState(false);
-  const [onMobile, setOnMobile] = useState(false);
-  const adminUsers = ["jensmeeuwis@gmail.com"];
+  const [user, setUser] = useState(undefined); // undefined = nog niet bekend
   const [userRole, setUserRole] = useState(null);
+  const [boardgames, setBoardgames] = useState(null); // null = nog aan het laden
+  const [loadError, setLoadError] = useState(false);
+
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [search, setSearch] = useState("");
+  const [sortOrder, setSortOrder] = useState("asc");
+  const [showFilters, setShowFilters] = useState(false);
+
+  const [selectedId, setSelectedId] = useState(null);
+  const [isRandomPick, setIsRandomPick] = useState(false);
+  const [form, setForm] = useState(null); // { boardgame } of null
 
   const userId = user?.uid;
-  const currentUserRole = userRole?.role;
+  const role = userRole?.role;
+
+  useEffect(() => subscribeToAuth(setUser), []);
 
   // Haal alleen de rol van de ingelogde gebruiker op, één keer per login
   useEffect(() => {
@@ -37,142 +48,181 @@ export default function App() {
     if (!userId) return;
 
     let cancelled = false;
-    getUserRole(userId).then((role) => {
-      // Bij een nieuwe registratie bestaat de rol nog niet; Auth zet hem dan zelf
-      if (!cancelled && role) setUserRole(role);
-    });
+    getUserRole(userId)
+      .then((role) => {
+        // Bij een nieuwe registratie bestaat de rol nog niet; Auth zet hem dan zelf
+        if (!cancelled && role) setUserRole(role);
+      })
+      .catch((error) => console.error("Error getting role: ", error));
 
     return () => {
       cancelled = true;
     };
   }, [userId]);
 
-  // Eén listener: na de eerste keer laden kosten alleen wijzigingen nog reads
   useEffect(() => {
+    setBoardgames(null);
+    setLoadError(false);
+    setSelectedId(null);
+    setForm(null);
     if (!userId) return;
-    return subscribeToBoardgames(setBoardgamesList);
+
+    return subscribeToBoardgames(setBoardgames, (error) => {
+      console.error("Error getting boardgames: ", error);
+      setLoadError(true);
+    });
   }, [userId]);
 
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth > 1023 && showFilter) {
-        setShowFilter(false);
-      }
-    };
-    window.addEventListener("resize", handleResize);
+  const options = useMemo(
+    () => getFilterOptions(boardgames ?? []),
+    [boardgames]
+  );
+  const visibleBoardgames = useMemo(
+    () =>
+      getVisibleBoardgames(boardgames ?? [], { filters, search, sortOrder }),
+    [boardgames, filters, search, sortOrder]
+  );
+  const selectedBoardgame = boardgames?.find(({ id }) => id === selectedId);
 
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [showFilter]);
+  const selectBoardgame = (id) => {
+    setIsRandomPick(false);
+    setSelectedId(id);
+  };
+
+  const pickRandom = () => {
+    // Kies niet twee keer achter elkaar hetzelfde spel, tenzij er maar één is
+    const others = visibleBoardgames.filter(({ id }) => id !== selectedId);
+    const pool = others.length > 0 ? others : visibleBoardgames;
+    if (pool.length === 0) return;
+
+    setIsRandomPick(true);
+    setSelectedId(pool[Math.floor(Math.random() * pool.length)].id);
+  };
 
   // De listener werkt de lijst bij, dus opnieuw ophalen is niet nodig
-  const handleAddBoardgame = async (boardgameData) => {
-    await addBoardgame(boardgameData);
+  const handleSave = async (data) => {
+    if (form.boardgame) {
+      await updateBoardgame(form.boardgame.id, data);
+    } else {
+      await addBoardgame({ ...data, userId });
+    }
   };
 
-  const handleDeleteBoardgame = async (boardgameId) => {
-    await deleteBoardgame(boardgameId);
-  };
-
-  const toggleForm = () => {
-    setShowForm(!showForm);
-  };
-
-  const toggleFilter = () => {
-    setShowFilter(!showFilter);
-  };
+  if (user === undefined) {
+    return <div className="min-h-screen bg-[#1E203C]" />;
+  }
+  if (!user) {
+    return <Auth setUserRole={setUserRole} />;
+  }
 
   return (
-    <div>
-      {user ? (
-        <div className="flex min-h-screen h-full text-white">
-          {showForm && (
-            <div className="fixed top-0 left-0 w-full h-full bg-black bg-opacity-50 z-50 flex items-center justify-center">
-              <NewBoardgameForm
-                handleAddBoardgame={handleAddBoardgame}
-                toggleForm={toggleForm}
-                username={userRole?.username ?? ""}
-              />
-            </div>
-          )}
-          {/* optie balk */}
-          <div className="w-1/5 fixed max-lg:hidden">
-            {/* Website naam */}
-            <div className="w-full bg-button h-16 flex items-center justify-center text-center border-b border-gray-500 text-3xl">
-              Boardgames
-            </div>
-            {/* Opties */}
-            <div className=" w-full bg-gradient-to-b from-button to-[#355EA9] h-screen">
-              <FilterBoardgames
-                boardgamesList={boardgamesList}
-                sortedBoardgamesList={sortedBoardgamesList}
-                setFilteredBoardgames={setFilteredBoardgames}
-                randomBoardgame={randomBoardgame}
-                setRandomBoardgame={setRandomBoardgame}
-              />
-            </div>
-          </div>
-          {/* Bordspellen balk */}
-          <div className="w-full lg:w-4/5 ml-auto">
-            {/* Zoekbalk */}
-            <div className="bg-button h-16 border-b border-gray-500 flex items-center fixed w-full lg:w-4/5 z-40">
-              <div className="w-3/12 flex items-center justify-center">
-                <IoFilter
-                  className="w-8 h-8 hover:cursor-pointer lg:hidden"
-                  onClick={() => {
-                    toggleFilter();
-                    setOnMobile(!onMobile);
-                  }}
-                />
-              </div>
-              <div className="justify-center flex w-1/2">
-                <SearchBoardgames
-                  boardgamesList={filteredBoardgames}
-                  setSearchedBoardgames={setSearchedBoardgames}
-                />
-              </div>
+    <div className="min-h-screen bg-[#1E203C] text-white lg:flex">
+      {/* Op mobiel klapt dit paneel open onder de zoekbalk */}
+      <aside
+        id="filters"
+        className={`${
+          showFilters ? "block" : "hidden"
+        } fixed inset-x-0 bottom-0 top-[4.75rem] z-20 overflow-y-auto bg-gradient-to-b from-button to-[#355EA9] p-6 lg:sticky lg:p-5 lg:top-0 lg:block lg:h-screen lg:w-80 lg:shrink-0`}
+      >
+        <p className="mb-4 text-3xl font-bold max-lg:hidden">Boardgames</p>
+        <Filters
+          filters={filters}
+          setFilters={setFilters}
+          options={options}
+          resultCount={visibleBoardgames.length}
+          onRandom={pickRandom}
+        />
+        <button
+          type="button"
+          onClick={() => setShowFilters(false)}
+          className="mt-6 w-full rounded-lg bg-[#1E203C] px-4 py-3 lg:hidden"
+        >
+          Toon resultaten ({visibleBoardgames.length})
+        </button>
+      </aside>
 
-              <div className="flex items-center justify-between w-3/12 px-1 sm:px-4 md:px-8 lg:px-14">
-                <SortBoardgames
-                  boardgamesList={searchedBoardgames}
-                  setSortedBoardgamesList={setSortedBoardgamesList}
+      <div className="min-w-0 flex-1">
+        <Header
+          search={search}
+          setSearch={setSearch}
+          sortOrder={sortOrder}
+          setSortOrder={setSortOrder}
+          showFilters={showFilters}
+          toggleFilters={() => setShowFilters(!showFilters)}
+          activeFilters={countActiveFilters(filters)}
+          canAdd={role === "editor" || role === "admin"}
+          onAdd={() => setForm({})}
+          onLogout={() =>
+            logout().catch((error) =>
+              console.error("Error signing out: ", error)
+            )
+          }
+        />
+
+        <main className="mx-auto max-w-7xl p-4 sm:p-8">
+          <h1 className="sr-only">Bordspellen</h1>
+          {loadError ? (
+            <p role="alert">
+              De bordspellen konden niet geladen worden. Ververs de pagina om
+              het opnieuw te proberen.
+            </p>
+          ) : !boardgames ? (
+            <BoardgameListSkeleton />
+          ) : (
+            <>
+              <p className="mb-5 text-gray-300" aria-live="polite">
+                {visibleBoardgames.length}{" "}
+                {visibleBoardgames.length === 1 ? "bordspel" : "bordspellen"}
+              </p>
+              {visibleBoardgames.length > 0 ? (
+                <BoardgameList
+                  boardgames={visibleBoardgames}
+                  onSelect={selectBoardgame}
                 />
-                {(currentUserRole === "editor" ||
-                  currentUserRole === "admin") && (
-                  <div>
-                    <IoAdd
-                      className="w-8 h-8 hover:cursor-pointer block"
-                      onClick={toggleForm}
-                    />
-                  </div>
-                )}
-                <Logout user={user} setUser={setUser} />
-              </div>
-            </div>
-            {/* bordspellen lijst */}
-            <div className="bg-[#1E203C] h-[calc(100%-4rem)] p-8 mt-16">
-              <div className={`${showFilter ? "" : "hidden"}`}>
-                <FilterBoardgames
-                  boardgamesList={boardgamesList}
-                  sortedBoardgamesList={sortedBoardgamesList}
-                  setFilteredBoardgames={setFilteredBoardgames}
-                  randomBoardgame={randomBoardgame}
-                  setRandomBoardgame={setRandomBoardgame}
-                />
-              </div>
-              <BoardgameList
-                boardgames={sortedBoardgamesList}
-                randomBoardgame={randomBoardgame}
-                onDeleteBoardgame={handleDeleteBoardgame}
-                adminUsers={adminUsers}
-                currentUserRole={currentUserRole}
-              />
-            </div>
-          </div>
-        </div>
-      ) : (
-        <Auth setUser={setUser} setUserRole={setUserRole} />
+              ) : (
+                <div className="py-16 text-center">
+                  <p className="text-xl font-medium">
+                    {boardgames.length > 0
+                      ? "Geen spellen gevonden"
+                      : "Er zijn nog geen bordspellen"}
+                  </p>
+                  {boardgames.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilters(EMPTY_FILTERS);
+                        setSearch("");
+                      }}
+                      className="mt-4 rounded-lg border border-border bg-button px-5 py-3 transition hover:bg-border"
+                    >
+                      Wis zoekopdracht en filters
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+
+      {selectedBoardgame && !form && (
+        <BoardgameDetail
+          key={selectedBoardgame.id}
+          boardgame={selectedBoardgame}
+          canEdit={role === "admin" || userId === selectedBoardgame.userId}
+          onEdit={() => setForm({ boardgame: selectedBoardgame })}
+          onDelete={({ id }) => deleteBoardgame(id)}
+          onReroll={isRandomPick ? pickRandom : undefined}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
+      {form && (
+        <BoardgameForm
+          boardgame={form.boardgame}
+          username={userRole?.username ?? ""}
+          onSubmit={handleSave}
+          onClose={() => setForm(null)}
+        />
       )}
     </div>
   );

@@ -1,252 +1,203 @@
-import React, { useState, useEffect } from "react";
-import { auth } from "../config/firebase";
-import {
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-} from "firebase/auth";
-import { motion, AnimatePresence } from "motion/react";
+import React, { useState } from "react";
+import { login, register } from "../api/auth";
+import { motion, AnimatePresence, MotionConfig } from "motion/react";
 import { addRole } from "../api/roles";
+import Dice from "./Dice";
+import Field from "./Field";
 
-export default function Auth({ setUser, setUserRole }) {
+const slide = { type: "spring", duration: 0.9, bounce: 0.15 };
+
+const errorMessages = {
+  "auth/invalid-credential": "Email of wachtwoord klopt niet.",
+  "auth/invalid-login-credentials": "Email of wachtwoord klopt niet.",
+  "auth/user-not-found": "Email of wachtwoord klopt niet.",
+  "auth/wrong-password": "Email of wachtwoord klopt niet.",
+  "auth/invalid-email": "Dit is geen geldig emailadres.",
+  "auth/email-already-in-use": "Er bestaat al een account met dit emailadres.",
+  "auth/weak-password": "Kies een wachtwoord van minimaal 6 tekens.",
+  "auth/too-many-requests": "Te veel pogingen. Probeer het later opnieuw.",
+  "auth/network-request-failed": "Geen verbinding. Controleer je internet.",
+};
+
+const getErrorMessage = (error) =>
+  errorMessages[error.code] ?? "Er ging iets mis. Probeer het opnieuw.";
+
+export default function Auth({ setUserRole }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showLogin, setShowLogin] = useState(true);
-  const [buttonText, setButtonText] = useState(true);
-  const [titleText, setTitleText] = useState(true);
-  const [pageLoaded, setPageLoaded] = useState(false);
-  const [showLoginText, setShowLoginText] = useState(false);
-  const [showRegisterText, setShowRegisterText] = useState(true);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (e) => {
-    e.preventDefault(); // Voorkomt standaard pagina-refresh
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-    } catch (error) {
-      console.error("Error signing in: ", error);
-    }
-  };
+  const handleRegister = async () => {
+    const user = await register(email, password);
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-  
-      const roleData = { userId: user.uid, role: "viewer", username: username };
-      await handleAddRole(roleData);
-  
-      setUser(user);
-      setUserRole(roleData);
-    } catch (error) {
-      console.error("Error signing up: ", error);
-    }
-  };
-  
-
-  const handleAddRole = async (roleData) => {
+    const roleData = {
+      userId: user.uid,
+      role: "viewer",
+      username: username.trim(),
+    };
     await addRole(roleData);
-  }
+    setUserRole(roleData);
+  };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault(); // Voorkomt standaard pagina-refresh
+    setError("");
+    setLoading(true);
+    try {
+      await (showLogin ? login(email, password) : handleRegister());
+    } catch (error) {
+      console.error("Error signing in or up: ", error);
+      setError(getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const toggleForm = () => {
     setShowLogin(!showLogin);
-
-    setTimeout(() => {
-      setButtonText(!buttonText);
-      setTitleText(!titleText);
-    }, 200);
-
-    if (showLoginText) {
-      setTimeout(() => {
-        setShowLoginText(!showLoginText);
-      }, 600);
-    } else {
-      setShowLoginText(!showLoginText);
-    }
-
-    if (showRegisterText) {
-      setTimeout(() => {
-        setShowRegisterText(!showRegisterText);
-      }, 600);
-    } else {
-      setShowRegisterText(!showRegisterText);
-    }
+    setError("");
   };
 
-  useEffect(() => {
-    setPageLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((authUser) => {
-      if (authUser) {
-        setUser(authUser);
-      } else {
-        setUser(null);
-      }
-    });
-
-    return () => unsubscribe();
-  }, [setUser]);
-
   return (
-    <div className="w-full h-screen bg-gradient-to-b from-[#a8aabb] to-[#355EA9] flex items-center justify-center text-white ">
-      <h1 className="absolute text-7xl top-40">Boardgames</h1>
-      {/* <img className="absolute text-7xl top-40" src="/logo.png" alt=""/> */}
-      <div className="bg-[#1e203c88] w-2/3 max-w-6xl h-1/2 rounded-3xl flex flex-row items-center">
-        <AnimatePresence>
-          <motion.form
-            onSubmit={showLogin ? handleLogin : handleRegister}
-            className="flex flex-col w-1/2 items-center"
-            animate={{ x: showLogin ? "0%" : "100%" }}
-            transition={{
-              duration: 0.6,
-              delay: 0,
-            }}
-          >
-            <div className="flex flex-col gap-5 w-1/2">
-              <h1 className="text-3xl font-medium">
-                {titleText ? "Inloggen" : "Registreren"}
-              </h1>
-              {!titleText && (
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium">Naam</label>
-                  <input
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-8 bg-gradient-to-b from-button to-[#355EA9] px-4 py-8 text-white">
+        <h1 className="text-4xl font-bold sm:text-5xl lg:hidden">Boardgames</h1>
+
+        <motion.div
+          className="relative w-full max-w-md overflow-hidden rounded-3xl bg-[#1E203C] shadow-2xl shadow-black/50 lg:max-w-5xl"
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+        >
+          {/* Het formulier staat links bij inloggen en rechts bij registreren */}
+          <div className="grid min-h-[600px] lg:grid-cols-2">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.form
+                key={showLogin ? "login" : "register"}
+                onSubmit={handleSubmit}
+                className={`flex flex-col justify-center gap-5 p-8 sm:p-12 lg:px-16 ${
+                  showLogin ? "lg:col-start-1" : "lg:col-start-2"
+                }`}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                transition={{ duration: 0.4, ease: "easeOut" }}
+              >
+                <h2 className="mb-2 text-3xl font-semibold">
+                  {showLogin ? "Inloggen" : "Registreren"}
+                </h2>
+
+                {!showLogin && (
+                  <Field
                     id="username"
-                    className="bg-button border border-border text-sm rounded-lg block w-full p-2.5 placeholder-gray-400"
+                    label="Naam"
+                    type="text"
                     placeholder="Jens"
+                    autoComplete="name"
+                    value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    // required
+                    required
                   />
-                </div>
-              )}
-              <div>
-                <label className="block mb-2 text-sm font-medium">Email</label>
-                <input
-                  type="email"
+                )}
+                <Field
                   id="email"
-                  className="bg-button border border-border text-sm rounded-lg block w-full p-2.5 placeholder-gray-400"
+                  label="Email"
+                  type="email"
                   placeholder="naam@mail.com"
+                  autoComplete="email"
+                  value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
-              </div>
-              <div>
-                <label className="block mb-2 text-sm font-medium">
-                  Wachtwoord
-                </label>
-                <input
-                  type="password"
+                <Field
                   id="password"
+                  label="Wachtwoord"
+                  type="password"
                   placeholder="Wachtwoord"
-                  className="bg-button border border-border text-sm rounded-lg block w-full p-2.5 placeholder-gray-400"
+                  autoComplete={showLogin ? "current-password" : "new-password"}
+                  value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
-              </div>
 
-              <motion.button
-                type="submit"
-                className="block w-auto py-2 px-5 text-lg border rounded-lg bg-button border-border hover:bg-border transition duration-300"
-              >
-                {buttonText ? "Login" : "Registreer"}
-              </motion.button>
+                {error && (
+                  <p role="alert" className="text-sm text-red-300">
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="mt-2 w-full rounded-lg bg-[#355EA9] px-5 py-3 text-lg font-medium transition duration-200 hover:bg-[#4270c4] active:scale-[0.98] disabled:opacity-60"
+                >
+                  {loading ? "Even geduld..." : showLogin ? "Login" : "Registreer"}
+                </button>
+
+                {/* Op kleine schermen is er geen paneel, dus wisselen kan hier */}
+                <p className="text-center text-sm text-gray-300 lg:hidden">
+                  {showLogin ? "Nog geen account?" : "Heb je al een account?"}{" "}
+                  <button
+                    type="button"
+                    onClick={toggleForm}
+                    disabled={loading}
+                    className="p-2 font-semibold text-white underline underline-offset-4"
+                  >
+                    {showLogin ? "Registreer" : "Login"}
+                  </button>
+                </p>
+              </motion.form>
+            </AnimatePresence>
+          </div>
+
+          {/* Schuivend paneel: precies de helft breed, dus 100% = de andere kant */}
+          <motion.div
+            className="absolute inset-y-0 left-0 z-10 w-1/2 overflow-hidden bg-button bg-cover bg-center shadow-2xl shadow-black/60 max-lg:hidden"
+            style={{ backgroundImage: "url(/login.jpg)" }}
+            initial={false}
+            animate={{ x: showLogin ? "100%" : "0%" }}
+            transition={slide}
+          >
+            <div className="absolute inset-0 bg-gradient-to-b from-[#1E203C]/80 via-[#1E203C]/85 to-[#355EA9]/90" />
+
+            <div className="relative flex h-full flex-col items-center justify-between p-12 text-center">
+              <h1 className="text-5xl font-bold">Boardgames</h1>
+
+              <Dice rolled={!showLogin} />
+
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={showLogin ? "naar-registreren" : "naar-login"}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <h2 className="text-3xl font-semibold">
+                    {showLogin ? "Nieuw hier?" : "Welkom terug!"}
+                  </h2>
+                  <p className="mt-2 text-gray-200">
+                    {showLogin
+                      ? "Nog geen account? Registreer dan hier."
+                      : "Heb je al een account? Log dan hier in."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={toggleForm}
+                    disabled={loading}
+                    className="mt-6 rounded-lg border border-white/60 px-8 py-3 font-medium transition duration-200 hover:bg-white hover:text-[#1E203C]"
+                  >
+                    {showLogin ? "Registreer" : "Login"}
+                  </button>
+                </motion.div>
+              </AnimatePresence>
             </div>
-          </motion.form>
-        </AnimatePresence>
+          </motion.div>
+        </motion.div>
       </div>
-      <motion.div
-        className="bg-button w-1/3 max-w-xl h-1/2 absolute flex justify-center items-center max-lg:hidden"
-        animate={
-          pageLoaded
-            ? {
-                x: showLogin ? "50.2%" : "-50.2%",
-                borderTopLeftRadius: showLogin ? "30%" : "4%",
-                borderBottomLeftRadius: showLogin ? "30%" : "4%",
-                borderTopRightRadius: showLogin ? "4%" : "30%",
-                borderBottomRightRadius: showLogin ? "4%" : "30%",
-              }
-            : {
-                x: "50%",
-                borderTopLeftRadius: showLogin ? "30%" : "4%",
-                borderBottomLeftRadius: showLogin ? "30%" : "4%",
-                borderTopRightRadius: showLogin ? "4%" : "30%",
-                borderBottomRightRadius: showLogin ? "4%" : "30%",
-              }
-        }
-        transition={
-          pageLoaded
-            ? {
-                duration: 0.6,
-                delay: 0,
-              }
-            : { duration: 0 }
-        }
-      />
-      <AnimatePresence>
-        <motion.div
-          className={`absolute max-lg:hidden ${showLoginText ? "" : "hidden"} `}
-          key={0}
-          animate={
-            pageLoaded
-              ? {
-                  x: showLogin ? "-200%" : "-100%",
-                  opacity: showLogin ? 0 : 1,
-                }
-              : { x: "100%", opacity: 0 }
-          }
-          transition={
-            pageLoaded
-              ? {
-                  duration: 0.6,
-                }
-              : { duration: 0 }
-          }
-        >
-          <h2 className="text-4xl">Welkom terug!</h2>
-          <p className="mt-1">Heb je al een account? Log dan hier in.</p>
-          <button
-            onClick={toggleForm}
-            className="mt-6 py-2 px-4 bg-[#383C56] rounded-lg"
-            id="login"
-          >
-            Login
-          </button>
-        </motion.div>
-
-        <motion.div
-          className={`absolute max-lg:hidden ${
-            showRegisterText ? "" : "hidden"
-          }`}
-          key={1}
-          animate={
-            pageLoaded
-              ? {
-                  x: showLogin ? "100%" : "200%",
-                  opacity: showLogin ? 1 : 0,
-                }
-              : { x: "100%", opacity: 1 }
-          }
-          transition={
-            pageLoaded
-              ? {
-                  duration: 0.6,
-                }
-              : { duration: 0 }
-          }
-        >
-          <h2 className="text-4xl">Nieuw hier?</h2>
-          <p className="mt-1">Nog geen account? Registreer dan hier.</p>
-          <button
-            onClick={toggleForm}
-            className="mt-6 py-2 px-4 bg-[#383C56] rounded-lg"
-            id="register"
-          >
-            Registreer
-          </button>
-        </motion.div>
-      </AnimatePresence>
-    </div>
+    </MotionConfig>
   );
 }

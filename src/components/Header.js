@@ -1,0 +1,97 @@
+import React from "react";
+import {
+  IoAdd,
+  IoFilter,
+  IoLogOutOutline,
+  IoSearch,
+} from "react-icons/io5";
+import { BsSortAlphaDown, BsSortAlphaUp } from "react-icons/bs";
+
+const iconButtonClass =
+  "relative grid h-11 w-11 shrink-0 place-items-center rounded-lg text-2xl transition hover:bg-border";
+
+export default function Header({
+  search,
+  setSearch,
+  sortOrder,
+  setSortOrder,
+  showFilters,
+  toggleFilters,
+  activeFilters,
+  canAdd,
+  onAdd,
+  onLogout,
+}) {
+  const ascending = sortOrder === "asc";
+  const sortLabel = ascending ? "Sorteer van Z naar A" : "Sorteer van A naar Z";
+
+  return (
+    <header className="sticky top-0 z-30 flex items-center justify-between gap-1 border-b border-border bg-button px-3 py-3 sm:gap-2 sm:px-6">
+      {/* Beide zijkanten zijn even breed, zodat de zoekbalk in het midden staat */}
+      <div className="flex md:flex-1">
+        <button
+          type="button"
+          onClick={toggleFilters}
+          aria-expanded={showFilters}
+          aria-controls="filters"
+          aria-label="Filters"
+          className={`${iconButtonClass} lg:hidden`}
+        >
+          <IoFilter />
+          {activeFilters > 0 && (
+            <span className="absolute right-0 top-0 grid h-5 w-5 place-items-center rounded-full bg-[#f6f1e4] text-xs font-bold text-[#1E203C]">
+              {activeFilters}
+            </span>
+          )}
+        </button>
+      </div>
+
+      <div className="relative min-w-0 max-w-xl flex-1 md:flex-[2]">
+        <IoSearch
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
+        />
+        <input
+          type="search"
+          aria-label="Zoek een bordspel"
+          placeholder="Zoeken..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="block w-full rounded-lg border border-border bg-[#1E203C] py-2.5 pl-10 pr-3 text-base outline-none transition placeholder:text-gray-400 focus:border-[#7da2e8] focus:ring-2 focus:ring-[#7da2e8]/40"
+        />
+      </div>
+
+      <div className="flex items-center justify-end gap-1 sm:gap-2 md:flex-1">
+        <button
+          type="button"
+          onClick={() => setSortOrder(ascending ? "desc" : "asc")}
+          aria-label={sortLabel}
+          title={sortLabel}
+          className={iconButtonClass}
+        >
+          {ascending ? <BsSortAlphaDown /> : <BsSortAlphaUp />}
+        </button>
+        {canAdd && (
+          <button
+            type="button"
+            onClick={onAdd}
+            aria-label="Nieuw bordspel"
+            title="Nieuw bordspel"
+            className={`${iconButtonClass} bg-[#355EA9] hover:bg-[#4270c4]`}
+          >
+            <IoAdd />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onLogout}
+          aria-label="Uitloggen"
+          title="Uitloggen"
+          className={iconButtonClass}
+        >
+          <IoLogOutOutline />
+        </button>
+      </div>
+    </header>
+  );
+}

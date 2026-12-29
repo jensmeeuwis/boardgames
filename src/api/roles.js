@@ -1,8 +1,8 @@
 import { db } from "../config/firebase";
 import {
   addDoc,
-  getDocs,
   collection,
+  getDocs,
   limit,
   query,
   where,
@@ -11,24 +11,10 @@ import {
 const rolesCollectionRef = collection(db, "Roles");
 
 export const getUserRole = async (userId) => {
-  try {
-    const data = await getDocs(
-      query(rolesCollectionRef, where("userId", "==", userId), limit(1))
-    );
-    if (data.empty) return null;
-    const roleDoc = data.docs[0];
-    return { id: roleDoc.id, ...roleDoc.data() };
-  } catch (error) {
-    console.error("Error getting role: ", error);
-    return null;
-  }
+  const { empty, docs } = await getDocs(
+    query(rolesCollectionRef, where("userId", "==", userId), limit(1))
+  );
+  return empty ? null : { id: docs[0].id, ...docs[0].data() };
 };
 
-export const addRole = async (rolesData) => {
-  try {
-    await addDoc(rolesCollectionRef, rolesData);
-    console.log("Role added successfully!");
-  } catch (error) {
-    console.error("Error adding role: ", error);
-  }
-};
+export const addRole = (roleData) => addDoc(rolesCollectionRef, roleData);

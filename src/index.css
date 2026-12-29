@@ -11,8 +11,28 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+/* Voorkomt dat de pagina achter een open venster meescrolt */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
+.modal::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-in {
+    animation: fade-up 0.35s ease-out;
+  }
+
+  .modal[open] {
+    animation: fade-up 0.25s ease-out;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
