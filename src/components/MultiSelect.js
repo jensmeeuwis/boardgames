@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { IoChevronDown } from "react-icons/io5";
 import { inputClass } from "./Field";
 
-// Dropdown waarin je meerdere opties kunt aanvinken. De lijst opent naar boven
-// en ligt over de andere filters heen, zodat het paneel niet langer wordt.
+// Dropdown waarin je meerdere opties kunt aanvinken. De lijst opent naar
+// beneden en ligt over de inhoud eronder heen.
 export default function MultiSelect({
   id,
   label,
@@ -15,6 +15,7 @@ export default function MultiSelect({
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
   const buttonRef = useRef(null);
+  const listRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
@@ -24,6 +25,11 @@ export default function MultiSelect({
     };
     document.addEventListener("pointerdown", handlePointerDown);
     return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [open]);
+
+  // Scroll het paneel mee als de lijst onder de rand zou vallen
+  useEffect(() => {
+    if (open) listRef.current.scrollIntoView?.({ block: "nearest" });
   }, [open]);
 
   const toggle = (option) =>
@@ -71,16 +77,17 @@ export default function MultiSelect({
         </span>
         <IoChevronDown
           aria-hidden="true"
-          className={`shrink-0 transition ${open ? "" : "rotate-180"}`}
+          className={`shrink-0 transition ${open ? "rotate-180" : ""}`}
         />
       </button>
 
       {open && (
         <div
+          ref={listRef}
           id={`${id}-options`}
           role="group"
           aria-labelledby={`${id}-label`}
-          className="absolute inset-x-0 bottom-full z-10 -mb-5 max-h-72 overflow-y-auto overscroll-contain rounded-lg border border-border bg-button p-1 shadow-2xl shadow-black/60"
+          className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 scroll-mb-5 overflow-y-auto overscroll-contain rounded-lg border border-border bg-button p-1 shadow-2xl shadow-black/60"
         >
           {options.map((option) => (
             <label
