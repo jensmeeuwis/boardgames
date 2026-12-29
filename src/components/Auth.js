@@ -7,7 +7,8 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { addRole } from "../api/roles";
 
-export default function Auth({ user, setUser, username, setUsername }) {
+export default function Auth({ setUser, setUserRole }) {
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showLogin, setShowLogin] = useState(true);
@@ -32,9 +33,11 @@ export default function Auth({ user, setUser, username, setUsername }) {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
   
-      await handleAddRole({ userId: user.uid, role: "viewer", username: username });
+      const roleData = { userId: user.uid, role: "viewer", username: username };
+      await handleAddRole(roleData);
   
       setUser(user);
+      setUserRole(roleData);
     } catch (error) {
       console.error("Error signing up: ", error);
     }

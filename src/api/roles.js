@@ -3,27 +3,24 @@ import {
   addDoc,
   getDocs,
   collection,
-  deleteDoc,
-  doc,
-  updateDoc,
+  limit,
+  query,
+  where,
 } from "firebase/firestore";
 
 const rolesCollectionRef = collection(db, "Roles");
 
-export const getRoles = async () => {
-  const roles = [];
+export const getUserRole = async (userId) => {
   try {
-    const data = await getDocs(rolesCollectionRef);
-    data.forEach((doc) => {
-      const rolesData = doc.data();
-      roles.push({
-        id: doc.id,
-        ...rolesData,
-      });
-    });
-    return roles;
+    const data = await getDocs(
+      query(rolesCollectionRef, where("userId", "==", userId), limit(1))
+    );
+    if (data.empty) return null;
+    const roleDoc = data.docs[0];
+    return { id: roleDoc.id, ...roleDoc.data() };
   } catch (error) {
-    console.error("Error getting roles: ", error);
+    console.error("Error getting role: ", error);
+    return null;
   }
 };
 

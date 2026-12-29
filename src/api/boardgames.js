@@ -1,7 +1,7 @@
 import { db } from "../config/firebase";
 import {
   addDoc,
-  getDocs,
+  onSnapshot,
   collection,
   deleteDoc,
   doc,
@@ -10,22 +10,17 @@ import {
 
 const boardgamesCollectionRef = collection(db, "Boardgames");
 
-export const getBoardgames = async () => {
-  const boardgames = [];
-  try {
-    const data = await getDocs(boardgamesCollectionRef);
-    data.forEach((doc) => {
-      const boardgameData = doc.data();
-      boardgames.push({
-        id: doc.id,
-        ...boardgameData,
-      });
-    });
-    return boardgames;
-  } catch (error) {
-    console.error("Error getting boardgames: ", error);
-  }
-};
+// Geeft een functie terug waarmee je de listener weer stopt
+export const subscribeToBoardgames = (onChange) =>
+  onSnapshot(
+    boardgamesCollectionRef,
+    (snapshot) => {
+      onChange(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+    },
+    (error) => {
+      console.error("Error getting boardgames: ", error);
+    }
+  );
 
 export const addBoardgame = async (boardgameData) => {
   try {

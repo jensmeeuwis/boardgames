@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from "react";
 import "./App.css";
-import { getBoardgames, addBoardgame, deleteBoardgame } from "./api/boardgames";
-import { getRoles } from "./api/roles";
+import {
+  subscribeToBoardgames,
+  addBoardgame,
+  deleteBoardgame,
+} from "./api/boardgames";
+import { getUserRole } from "./api/roles";
 import BoardgameList from "./components/BoardgameList";
 import NewBoardgameForm from "./components/NewBoardgameForm";
 import Auth from "./components/Auth";
@@ -10,7 +14,6 @@ import Logout from "./components/Logout";
 import SearchBoardgames from "./components/SearchBoardgames";
 import FilterBoardgames from "./components/Filter/FilterBoardgames";
 import { IoAdd, IoFilter } from "react-icons/io5";
-import { auth } from "./config/firebase";
 
 export default function App() {
   const [boardgamesList, setBoardgamesList] = useState([]);
@@ -18,33 +21,37 @@ export default function App() {
   const [searchedBoardgames, setSearchedBoardgames] = useState([]);
   const [filteredBoardgames, setFilteredBoardgames] = useState([]);
   const [randomBoardgame, setRandomBoardgame] = useState([]);
-  const [username, setUsername] = useState("");
   const [user, setUser] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [showFilter, setShowFilter] = useState(false);
   const [onMobile, setOnMobile] = useState(false);
   const adminUsers = ["jensmeeuwis@gmail.com"];
-  const [rolesList, setRolesList] = useState([]);
+  const [userRole, setUserRole] = useState(null);
 
-  const currentUserRole = rolesList.find(
-    (role) => role.userId === auth.currentUser?.uid
-  )?.role;
+  const userId = user?.uid;
+  const currentUserRole = userRole?.role;
 
+  // Haal alleen de rol van de ingelogde gebruiker op, één keer per login
   useEffect(() => {
-    getRoles().then((data) => {
-      setRolesList(data);
-    });
-    setUsername(
-      rolesList.find((role) => role.userId === auth.currentUser?.uid)?.username
-    );
-  }, [rolesList]);
+    setUserRole(null);
+    if (!userId) return;
 
-  useEffect(() => {
-    getBoardgames().then((data) => {
-      setBoardgamesList(data);
-      setSearchedBoardgames(data);
+    let cancelled = false;
+    getUserRole(userId).then((role) => {
+      // Bij een nieuwe registratie bestaat de rol nog niet; Auth zet hem dan zelf
+      if (!cancelled && role) setUserRole(role);
     });
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // Eén listener: na de eerste keer laden kosten alleen wijzigingen nog reads
+  useEffect(() => {
+    if (!userId) return;
+    return subscribeToBoardgames(setBoardgamesList);
+  }, [userId]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -59,20 +66,13 @@ export default function App() {
     };
   }, [showFilter]);
 
+  // De listener werkt de lijst bij, dus opnieuw ophalen is niet nodig
   const handleAddBoardgame = async (boardgameData) => {
     await addBoardgame(boardgameData);
-
-    const updatedBoardgames = await getBoardgames();
-    setBoardgamesList(updatedBoardgames);
-    setSearchedBoardgames(updatedBoardgames);
   };
 
   const handleDeleteBoardgame = async (boardgameId) => {
     await deleteBoardgame(boardgameId);
-
-    const updatedBoardgames = await getBoardgames();
-    setBoardgamesList(updatedBoardgames);
-    setSearchedBoardgames(updatedBoardgames);
   };
 
   const toggleForm = () => {
@@ -92,7 +92,7 @@ export default function App() {
               <NewBoardgameForm
                 handleAddBoardgame={handleAddBoardgame}
                 toggleForm={toggleForm}
-                username={username}
+                username={userRole?.username ?? ""}
               />
             </div>
           )}
@@ -172,12 +172,7 @@ export default function App() {
           </div>
         </div>
       ) : (
-        <Auth
-          user={user}
-          setUser={setUser}
-          username={username}
-          setUsername={setUsername}
-        />
+        <Auth setUser={setUser} setUserRole={setUserRole} />
       )}
     </div>
   );
