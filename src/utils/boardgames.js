@@ -48,7 +48,6 @@ export const normalizeBoardgame = (id, data) => ({
   name: String(data.name ?? ""),
   location: data.location ?? "",
   gamemode: data.gamemode ?? "",
-  description: data.description ?? "",
   category: toList(data.category),
   minPlayers: Number(data.minPlayers) || 0,
   maxPlayers: Number(data.maxPlayers) || 0,

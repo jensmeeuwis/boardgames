@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import Modal from "./Modal";
-import Field, { inputClass } from "./Field";
+import Field from "./Field";
 import Chips from "./Chips";
 import Select from "./Select";
 import BoardgameImage from "./BoardgameImage";
@@ -25,7 +25,6 @@ export default function BoardgameForm({
   const [values, setValues] = useState({
     name: boardgame?.name ?? "",
     gamemode: boardgame?.gamemode || GAMEMODES[0],
-    description: boardgame?.description ?? "",
     category: boardgame?.category ?? [],
     minPlayers: boardgame?.minPlayers || "",
     maxPlayers: boardgame?.maxPlayers || "",
@@ -75,7 +74,6 @@ export default function BoardgameForm({
       ...values,
       name: values.name.trim(),
       location: currentLocation,
-      description: values.description.trim(),
     };
     numberFields.forEach(({ key }) => {
       data[key] = Number(data[key]);
@@ -175,23 +173,6 @@ export default function BoardgameForm({
           value={values.gamemode}
           onChange={(gamemode) => setValue("gamemode", gamemode)}
         />
-
-        <div>
-          <label
-            htmlFor="game-description"
-            className="mb-2 block text-sm font-medium"
-          >
-            Beschrijving
-          </label>
-          <textarea
-            id="game-description"
-            rows={3}
-            className={inputClass}
-            placeholder="Dit bordspel is leuk..."
-            value={values.description}
-            onChange={(e) => setValue("description", e.target.value)}
-          />
-        </div>
 
         <Chips
           label="Categorieën"

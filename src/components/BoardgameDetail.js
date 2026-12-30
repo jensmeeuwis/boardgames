@@ -43,11 +43,6 @@ export default function BoardgameDetail({
       <div className="flex flex-col gap-5 p-6 sm:p-8">
         <h2 className="text-3xl font-semibold">{boardgame.name}</h2>
         <BoardgameFacts boardgame={boardgame} className="text-base" />
-        {boardgame.description && (
-          <p className="whitespace-pre-line leading-relaxed text-gray-200">
-            {boardgame.description}
-          </p>
-        )}
         <CategoryTags categories={boardgame.category} />
 
         {error && (
