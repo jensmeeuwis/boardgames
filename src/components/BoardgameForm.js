@@ -24,6 +24,9 @@ export default function BoardgameForm({
   hasGame, // (eigenaar, spel) => heeft die het spel al
   onSubmit,
   onAddExisting,
+  isWished,
+  onToggleWish,
+  toggleError,
   onClose,
 }) {
   const [values, setValues] = useState({
@@ -158,6 +161,9 @@ export default function BoardgameForm({
             name={values.name}
             hasGame={(gameId) => hasGame(ownerId, gameId)}
             onAdd={(gameId) => save(() => onAddExisting(gameId, owner ?? me))}
+            isMine={(gameId) => hasGame(profile.id, gameId)}
+            isWished={isWished}
+            onToggleWish={onToggleWish}
             disabled={saving}
             emptyText={
               canCreate
@@ -223,9 +229,9 @@ export default function BoardgameForm({
           </>
         )}
 
-        {error && (
+        {(error || toggleError) && (
           <p role="alert" className="text-sm text-red-300">
-            {error}
+            {error || toggleError}
           </p>
         )}
 

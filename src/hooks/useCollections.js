@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { subscribeToCollection } from "../api/boardgames";
 
-// Eén listener per eigenaar: { [eigenaar]: { [spel-id]: locatie } }.
+// Eén listener per eigenaar: { [eigenaar]: { games, wishlist } }.
 // Een ontbrekende eigenaar laadt nog; null betekent nog geen verzameling.
 export default function useCollections(ownerIds) {
   const [collections, setCollections] = useState({});
@@ -20,14 +20,14 @@ export default function useCollections(ownerIds) {
 
     wanted.forEach((ownerId) => {
       if (listeners.current.has(ownerId)) return;
-      const setGames = (games) =>
-        setCollections((current) => ({ ...current, [ownerId]: games }));
+      const setCollection = (collection) =>
+        setCollections((current) => ({ ...current, [ownerId]: collection }));
 
       listeners.current.set(
         ownerId,
-        subscribeToCollection(ownerId, setGames, (error) => {
+        subscribeToCollection(ownerId, setCollection, (error) => {
           console.error("Error getting collection: ", error);
-          setGames({});
+          setCollection({ games: {}, wishlist: {} });
         })
       );
     });

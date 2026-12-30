@@ -148,7 +148,8 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Welke spellen iemand heeft: { games: { [spel-id]: locatie } }
+    // Welke spellen iemand heeft en wil hebben:
+    // { games: { [spel-id]: locatie }, wishlist: { [spel-id]: true } }
     match /Collections/{userId} {
       allow read: if signedIn() && (
         me() == userId || isFriend(userId) || sharesActiveGroup(userId)
@@ -156,8 +157,10 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create, update: if signedIn()
         && (me() == userId || isAdmin())
-        && request.resource.data.keys().hasOnly(['games'])
-        && request.resource.data.games is map;
+        && request.resource.data.keys().hasOnly(['games', 'wishlist'])
+        && request.resource.data.games is map
+        && request.resource.data.get('wishlist', {}) is map
+        && request.resource.data.get('wishlist', {}).size() <= 2000;
     }
 
     // Oude rollen: alleen nog om te lezen bij de eerste keer inloggen

@@ -22,7 +22,8 @@ import {
 } from "../utils/boardgames";
 
 // Een spel staat één keer in Boardgames. Wie het heeft, staat in Collections:
-// per gebruiker één document met { games: { [spel-id]: locatie } }.
+// per gebruiker één document met { games: { [spel-id]: locatie } }, en als die
+// er is ook { wishlist: { [spel-id]: true } }.
 const boardgamesRef = collection(db, "Boardgames");
 const collectionsRef = collection(db, "Collections");
 
@@ -38,7 +39,10 @@ export const subscribeToCollection = (userId, onChange, onError) =>
     doc(collectionsRef, userId),
     { includeMetadataChanges: true },
     (snapshot) => {
-      if (snapshot.exists()) onChange(snapshot.data().games ?? {});
+      if (snapshot.exists()) {
+        const { games = {}, wishlist = {} } = snapshot.data();
+        onChange({ games, wishlist });
+      }
       // Zonder verbinding weten we niet of hij echt ontbreekt
       else if (!snapshot.metadata.fromCache) onChange(null);
     },
@@ -76,10 +80,21 @@ export const searchBoardgames = async (text) => {
   });
 };
 
+// Wat je hebt, hoeft niet meer op je wishlist
 export const addToCollection = (owner, gameId) =>
   setDoc(
     doc(collectionsRef, owner.id),
-    { games: { [gameId]: owner.name } },
+    {
+      games: { [gameId]: owner.name },
+      wishlist: { [gameId]: deleteField() },
+    },
+    { merge: true }
+  );
+
+export const setWished = (userId, gameId, isWished) =>
+  setDoc(
+    doc(collectionsRef, userId),
+    { wishlist: { [gameId]: isWished ? true : deleteField() } },
     { merge: true }
   );
 

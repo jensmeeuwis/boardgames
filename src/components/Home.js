@@ -6,6 +6,7 @@ import {
   deleteBoardgame,
   migrateCollections,
   removeFromCollection,
+  setWished,
   updateBoardgame,
   updateKeywords,
 } from "../api/boardgames";
@@ -33,10 +34,12 @@ import {
   hasOldKeywords,
 } from "../utils/boardgames";
 
+const WISHLIST = "wishlist:"; // met daarachter van wie
+
 export default function Home({ profile }) {
   const [friendships, setFriendships] = useState(null); // null = nog aan het laden
   const [groups, setGroups] = useState([]);
-  const [scope, setScope] = useState("friends"); // friends, mine, all of een groep-id
+  const [scope, setScope] = useState("friends"); // friends, mine, all, groep-id of wishlist
   const [scopeError, setScopeError] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
 
@@ -61,7 +64,7 @@ export default function Home({ profile }) {
   const { id: userId, username, role } = profile;
 
   const [favorites, setFavorites] = useState(profile.favorites ?? []);
-  const [favoriteError, setFavoriteError] = useState("");
+  const [toggleError, setToggleError] = useState("");
 
   // Kleur het sterretje meteen, en draai dat terug als opslaan mislukt
   const toggleFavorite = async (gameId) => {
@@ -72,14 +75,14 @@ export default function Home({ profile }) {
         return visible ? [...others, gameId] : others;
       });
 
-    setFavoriteError("");
+    setToggleError("");
     show(isFavorite);
     try {
       await setFavorite(userId, gameId, isFavorite);
     } catch (error) {
       console.error("Error saving favorite: ", error);
       show(!isFavorite);
-      setFavoriteError("Je favoriet is niet opgeslagen. Probeer het opnieuw.");
+      setToggleError("Je favoriet is niet opgeslagen. Probeer het opnieuw.");
     }
   };
 
@@ -107,8 +110,11 @@ export default function Home({ profile }) {
 
   // Bestaat de gekozen groep niet meer, dan val je terug op je vrienden
   const group = groups.find(({ id }) => id === scope);
+  const wishlistOwner = friendIds.find((id) => scope === WISHLIST + id);
   const activeScope =
-    group || ["mine", "all"].includes(scope) ? scope : "friends";
+    group || wishlistOwner || ["mine", "all"].includes(scope)
+      ? scope
+      : "friends";
   const showAll = activeScope === "all";
   const visibleOwners =
     group?.members ??
@@ -116,7 +122,8 @@ export default function Home({ profile }) {
       mine: [userId],
       friends: friendIds,
       all: allUsers?.map(({ id }) => id) ?? friendIds,
-    }[activeScope];
+    }[activeScope] ??
+    friendIds; // bij een wishlist zie je wie van je vrienden het spel al heeft
 
   // Vrienden blijven geladen, zodat wisselen van weergave geen reads kost
   const ownerIds = [...new Set([...friendIds, ...visibleOwners])];
@@ -139,7 +146,11 @@ export default function Home({ profile }) {
     ownerIds.every((id) => id in collections);
   const gamesById = useBoardgames(
     collectionsLoaded
-      ? ownerIds.flatMap((id) => Object.keys(collections[id] ?? {}))
+      ? [
+          ...ownerIds.flatMap((id) => Object.keys(collections[id]?.games ?? {})),
+          // Een spel op een wishlist kan van iemand zijn die je niet kent
+          ...Object.keys(collections[wishlistOwner]?.wishlist ?? {}),
+        ]
       : null,
     showAll
   );
@@ -165,24 +176,49 @@ export default function Home({ profile }) {
     // Verzamel per spel bij wie het staat
     const locations = new Map();
     ownersKey.split(",").forEach((ownerId) =>
-      Object.entries(collections[ownerId] ?? {}).forEach(([id, location]) => {
-        locations.set(id, [...new Set([...(locations.get(id) ?? []), location])]);
-      })
+      Object.entries(collections[ownerId]?.games ?? {}).forEach(
+        ([id, location]) => {
+          const others = locations.get(id) ?? [];
+          locations.set(id, [...new Set([...others, location])]);
+        }
+      )
     );
-    const ids = showAll ? Object.keys(gamesById) : [...locations.keys()];
+    const ids = wishlistOwner
+      ? Object.keys(collections[wishlistOwner]?.wishlist ?? {})
+      : showAll
+      ? Object.keys(gamesById)
+      : [...locations.keys()];
     return ids
       .filter((id) => gamesById[id]) // kan door een admin verwijderd zijn
       .map((id) => ({
         ...gamesById[id],
         locations: locations.get(id) ?? gamesById[id].locations,
       }));
-  }, [collections, gamesById, ownersKey, showAll]);
+  }, [collections, gamesById, ownersKey, showAll, wishlistOwner]);
 
   // Pas toevoegen als je eigen verzameling er is, anders wordt die niet omgezet
   const canAdd = boardgames !== null && Boolean(collections[userId]);
   const me = { id: userId, name: username };
   const hasGame = (ownerId, gameId) =>
-    Boolean(collections[ownerId] && gameId in collections[ownerId]);
+    gameId in (collections[ownerId]?.games ?? {});
+  const isMine = (gameId) => hasGame(userId, gameId);
+
+  const isWished = (gameId, ownerId = userId) =>
+    gameId in (collections[ownerId]?.wishlist ?? {});
+  // De listener toont de wijziging meteen, en draait hem terug als het mislukt
+  const toggleWish = async (gameId) => {
+    setToggleError("");
+    try {
+      await setWished(userId, gameId, !isWished(gameId));
+    } catch (error) {
+      console.error("Error saving wishlist: ", error);
+      setToggleError("Je wishlist is niet opgeslagen. Probeer het opnieuw.");
+    }
+  };
+  const wishlistLabel = (label, ownerId) => {
+    const count = Object.keys(collections[ownerId]?.wishlist ?? {}).length;
+    return count > 0 ? `${label} (${count})` : label;
+  };
 
   const scopeOptions = [
     { value: "friends", label: "Mij en mijn vrienden" },
@@ -192,6 +228,15 @@ export default function Home({ profile }) {
       value: id,
       label: name,
       heading: i === 0 ? "Groepen" : undefined,
+    })),
+    {
+      value: WISHLIST + userId,
+      label: wishlistLabel("Mijn wishlist", userId),
+      heading: "Wishlists",
+    },
+    ...friends.map(({ friendId, name }) => ({
+      value: WISHLIST + friendId,
+      label: wishlistLabel(`Wishlist van ${name}`, friendId),
     })),
   ];
 
@@ -272,7 +317,7 @@ export default function Home({ profile }) {
 
   const handleDelete = async (id) => {
     await deleteBoardgame(id);
-    if (hasGame(userId, id)) await removeFromCollection(userId, id);
+    if (isMine(id)) await removeFromCollection(userId, id);
   };
 
   return (
@@ -353,9 +398,9 @@ export default function Home({ profile }) {
                   Deze groep kon niet geladen worden. Probeer het opnieuw.
                 </p>
               )}
-              {favoriteError && (
+              {toggleError && (
                 <p role="alert" className="mb-5 text-red-300">
-                  {favoriteError}
+                  {toggleError}
                 </p>
               )}
               {visibleBoardgames.length > 0 ? (
@@ -363,6 +408,9 @@ export default function Home({ profile }) {
                   boardgames={visibleBoardgames}
                   favorites={favorites}
                   onToggleFavorite={toggleFavorite}
+                  isMine={isMine}
+                  isWished={isWished}
+                  onToggleWish={toggleWish}
                   onSelect={selectBoardgame}
                 />
               ) : (
@@ -370,8 +418,16 @@ export default function Home({ profile }) {
                   <p className="text-xl font-medium">
                     {boardgames.length > 0
                       ? "Geen spellen gevonden"
+                      : wishlistOwner
+                      ? "Deze wishlist is nog leeg"
                       : "Er zijn nog geen bordspellen"}
                   </p>
+                  {boardgames.length === 0 && wishlistOwner === userId && (
+                    <p className="mt-2 text-gray-300">
+                      Klik bij een spel op het cadeautje om het erop te zetten.
+                      Je vrienden kunnen je wishlist zien.
+                    </p>
+                  )}
                   {boardgames.length > 0 && (
                     <button
                       type="button"
@@ -396,9 +452,14 @@ export default function Home({ profile }) {
         <BoardgameDetail
           key={selectedBoardgame.id}
           boardgame={selectedBoardgame}
-          isMine={hasGame(userId, selectedBoardgame.id)}
+          isMine={isMine(selectedBoardgame.id)}
           isFavorite={favorites.includes(selectedBoardgame.id)}
-          favoriteError={favoriteError}
+          isWished={isWished(selectedBoardgame.id)}
+          onToggleWish={() => toggleWish(selectedBoardgame.id)}
+          wishedBy={friends
+            .filter(({ friendId }) => isWished(selectedBoardgame.id, friendId))
+            .map(({ name }) => name)}
+          toggleError={toggleError}
           onToggleFavorite={() => toggleFavorite(selectedBoardgame.id)}
           canEdit={role === "admin" || userId === selectedBoardgame.userId}
           onEdit={() => setForm({ boardgame: selectedBoardgame })}
@@ -422,6 +483,9 @@ export default function Home({ profile }) {
           hasGame={hasGame}
           onSubmit={handleSave}
           onAddExisting={(gameId, owner) => addToCollection(owner, gameId)}
+          isWished={isWished}
+          onToggleWish={toggleWish}
+          toggleError={toggleError}
           onClose={() => setForm(null)}
         />
       )}

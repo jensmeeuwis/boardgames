@@ -50,6 +50,7 @@ const group = {
 let setUser;
 let pushFriendships;
 let collections; // wie heeft welk spel
+let wishlists;
 let pushCollection;
 let active; // eigenaren met een open listener
 
@@ -59,6 +60,7 @@ beforeEach(() => {
   };
   active = [];
   collections = { u1: { 1: "Jens" }, u2: { 2: "Sam" }, u3: { 3: "Robin" } };
+  wishlists = {};
   pushCollection = {};
   boardgamesApi.MAX_IDS = 30;
   authApi.subscribeToAuth.mockImplementation((onChange) => {
@@ -71,8 +73,9 @@ beforeEach(() => {
   });
   boardgamesApi.subscribeToCollection.mockImplementation((owner, onChange) => {
     active.push(owner);
-    pushCollection[owner] = onChange;
-    onChange(collections[owner]);
+    pushCollection[owner] = (owned, wishlist = {}) =>
+      onChange(owned && { games: owned, wishlist });
+    pushCollection[owner](collections[owner], wishlists[owner]);
     return () => {
       active = active.filter((id) => id !== owner);
     };
@@ -190,6 +193,47 @@ test("bewaart favorieten en filtert erop", async () => {
   expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(1);
 });
 
+test("zet spellen op je wishlist en toont die van vrienden", async () => {
+  boardgamesApi.setWished.mockResolvedValue();
+  // Splendor is van iemand die je niet kent
+  wishlists.u2 = { 1: true, 3: true };
+  await start({ friendships: [friend] });
+  expect(names()).toEqual(["Azul", "Catan"]);
+  // Wat je al hebt, hoeft niet op je wishlist
+  expect(screen.queryByRole("button", { name: "Wishlist: Catan" })).toBeNull();
+  await click("Wishlist: Azul");
+  expect(boardgamesApi.setWished).toHaveBeenLastCalledWith("u1", "2", true);
+  await act(async () => pushCollection.u1({ 1: "Jens" }, { 2: true }));
+  expect(screen.getByRole("button", { name: "Wishlist: Azul" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await choose("Spellen van", "Mijn wishlist (1)");
+  expect(names()).toEqual(["Azul"]);
+
+  await choose("Spellen van", "Wishlist van Sam (2)");
+  expect(names()).toEqual(["Catan", "Splendor"]);
+  // Alleen het onbekende spel wordt extra gelezen
+  expect(boardgamesApi.subscribeToBoardgames.mock.calls.map(([ids]) => ids)).toEqual(
+    [["1", "2"], ["3"]]
+  );
+  await click(/^Splendor/);
+  expect(screen.getByText("Op de wishlist van Sam")).toBeVisible();
+
+  boardgamesApi.setWished.mockRejectedValueOnce(new Error("nee"));
+  await act(async () =>
+    fireEvent.click(screen.getAllByRole("button", { name: "Wishlist: Splendor" })[1])
+  );
+  expect(screen.getAllByRole("alert")[0]).toHaveTextContent("niet opgeslagen");
+});
+
+test("een lege wishlist legt uit hoe het werkt", async () => {
+  await start();
+  await choose("Spellen van", "Mijn wishlist");
+  expect(names()).toEqual([]);
+  expect(screen.getByText("Deze wishlist is nog leeg")).toBeVisible();
+});
+
 test("toont na scrollen een knop naar boven", async () => {
   window.scrollTo = jest.fn();
   await start();
@@ -206,7 +250,7 @@ test("toont na scrollen een knop naar boven", async () => {
 test("alleen een admin kan alle spellen kiezen", async () => {
   await start({ role: "editor" });
   await click(/^Spellen van/);
-  expect(screen.getAllByRole("option")).toHaveLength(2);
+  expect(screen.getAllByRole("option")).toHaveLength(3);
   expect(screen.queryByText("Iedereen (admin)")).toBeNull();
 });
 
@@ -336,7 +380,7 @@ test("een viewer kan een bestaand spel van een vreemde toevoegen", async () => {
   expect(screen.queryByText("Maak bordspel aan")).toBeNull();
   await change(screen.getByLabelText("Zoek op naam"), "sp");
   await change(screen.getByLabelText("Zoek op naam"), "splendor");
-  await screen.findByText("Bestaat al. Is dit jouw spel? Voeg het dan toe.");
+  await screen.findByText("Bestaat al. Voeg het toe aan je spellen, of zet het op je wishlist.");
   // Zoekt pas als je klaar bent met typen
   expect(boardgamesApi.searchBoardgames.mock.calls).toEqual([["splendor"]]);
   expect(screen.queryByRole("button", { name: "Voeg Catan toe" })).toBeNull();

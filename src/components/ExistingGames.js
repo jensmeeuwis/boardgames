@@ -3,6 +3,7 @@ import { searchBoardgames } from "../api/boardgames";
 import { formatRange } from "../utils/boardgames";
 import BoardgameImage from "./BoardgameImage";
 import SmallButton from "./SmallButton";
+import WishlistButton from "./WishlistButton";
 
 const MIN_LENGTH = 3;
 const DELAY = 500; // wacht tot je klaar bent met typen, dat scheelt reads
@@ -12,6 +13,9 @@ export default function ExistingGames({
   name,
   hasGame,
   onAdd,
+  isMine, // (spel-id) => heb je het spel zelf
+  isWished,
+  onToggleWish,
   disabled,
   emptyText,
 }) {
@@ -59,7 +63,7 @@ export default function ExistingGames({
           className="rounded-lg border border-[#7da2e8]/50 p-4"
         >
           <p className="mb-3 text-sm font-medium">
-            Bestaat al. Is dit jouw spel? Voeg het dan toe.
+            Bestaat al. Voeg het toe aan je spellen, of zet het op je wishlist.
           </p>
           <ul className="flex max-h-60 flex-col gap-3 overflow-y-auto">
             {results.map((game) => (
@@ -77,6 +81,13 @@ export default function ExistingGames({
                     </p>
                   )}
                 </div>
+                {!isMine(game.id) && (
+                  <WishlistButton
+                    name={game.name}
+                    isWished={isWished(game.id)}
+                    onToggle={() => onToggleWish(game.id)}
+                  />
+                )}
                 {hasGame(game.id) ? (
                   <span className="shrink-0 text-sm text-gray-300">
                     Staat er al in

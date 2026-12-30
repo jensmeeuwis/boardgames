@@ -1,10 +1,17 @@
 import React, { useState } from "react";
-import { IoAdd, IoDice, IoPencil, IoTrashOutline } from "react-icons/io5";
+import {
+  IoAdd,
+  IoDice,
+  IoGiftOutline,
+  IoPencil,
+  IoTrashOutline,
+} from "react-icons/io5";
 import Modal from "./Modal";
 import BoardgameImage from "./BoardgameImage";
 import BoardgameFacts from "./BoardgameFacts";
 import CategoryTags from "./CategoryTags";
 import FavoriteButton from "./FavoriteButton";
+import WishlistButton from "./WishlistButton";
 
 const buttonClass =
   "flex items-center justify-center gap-2 rounded-lg border border-border bg-button px-4 py-2.5 transition hover:bg-border disabled:opacity-60";
@@ -13,8 +20,11 @@ export default function BoardgameDetail({
   boardgame,
   isMine,
   isFavorite,
-  favoriteError,
   onToggleFavorite,
+  isWished,
+  onToggleWish,
+  wishedBy, // namen van vrienden die dit spel willen
+  toggleError,
   canEdit,
   onEdit,
   onAdd,
@@ -52,18 +62,36 @@ export default function BoardgameDetail({
           <h2 className="min-w-0 break-words text-3xl font-semibold">
             {boardgame.name}
           </h2>
-          <FavoriteButton
-            name={boardgame.name}
-            isFavorite={isFavorite}
-            onToggle={onToggleFavorite}
-          />
+          <div className="flex shrink-0 gap-2">
+            {!isMine && (
+              <WishlistButton
+                name={boardgame.name}
+                isWished={isWished}
+                onToggle={onToggleWish}
+              />
+            )}
+            <FavoriteButton
+              name={boardgame.name}
+              isFavorite={isFavorite}
+              onToggle={onToggleFavorite}
+            />
+          </div>
         </div>
         <BoardgameFacts boardgame={boardgame} className="text-base" wrap />
         <CategoryTags categories={boardgame.category} />
+        {wishedBy.length > 0 && (
+          <p className="flex items-center gap-2 text-gray-200">
+            <IoGiftOutline
+              aria-hidden="true"
+              className="shrink-0 text-xl text-[#9dbaf0]"
+            />
+            Op de wishlist van {wishedBy.join(", ")}
+          </p>
+        )}
 
-        {(error || favoriteError) && (
+        {(error || toggleError) && (
           <p role="alert" className="text-sm text-red-300">
-            {error || favoriteError}
+            {error || toggleError}
           </p>
         )}
 

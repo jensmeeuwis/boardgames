@@ -3,6 +3,10 @@ import BoardgameImage from "./BoardgameImage";
 import BoardgameFacts from "./BoardgameFacts";
 import CategoryTags from "./CategoryTags";
 import FavoriteButton from "./FavoriteButton";
+import WishlistButton from "./WishlistButton";
+
+const cardButtonClass =
+  "absolute top-3 shadow-lg shadow-black/40 duration-300 group-hover:-translate-y-1 motion-reduce:transform-none";
 
 const gridClass =
   "grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
@@ -24,6 +28,9 @@ export default function BoardgameList({
   boardgames,
   favorites,
   onToggleFavorite,
+  isMine, // (spel-id) => heb je het spel zelf
+  isWished,
+  onToggleWish,
   onSelect,
 }) {
   return (
@@ -52,8 +59,16 @@ export default function BoardgameList({
             name={boardgame.name}
             isFavorite={favorites.includes(boardgame.id)}
             onToggle={() => onToggleFavorite(boardgame.id)}
-            className="absolute right-3 top-3 shadow-lg shadow-black/40 duration-300 group-hover:-translate-y-1 motion-reduce:transform-none"
+            className={`right-3 ${cardButtonClass}`}
           />
+          {!isMine(boardgame.id) && (
+            <WishlistButton
+              name={boardgame.name}
+              isWished={isWished(boardgame.id)}
+              onToggle={() => onToggleWish(boardgame.id)}
+              className={`right-16 ${cardButtonClass}`}
+            />
+          )}
         </li>
       ))}
     </ul>
