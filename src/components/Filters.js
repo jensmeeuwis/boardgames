@@ -39,12 +39,42 @@ export default function Filters({
     );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
+      <div className="flex flex-col gap-4">
+        {numberField("players", "Aantal spelers", "4")}
+        <div className="grid grid-cols-2 gap-3">
+          {numberField("minDuration", "Min. minuten", "15")}
+          {numberField("maxDuration", "Max. minuten", "60")}
+        </div>
+        {chips("locations", "Locatie")}
+        {chips("gamemodes", "Spelmodus")}
+        {options.categories.length > 0 && (
+          <MultiSelect
+            id="filter-categories"
+            label="Categorieën"
+            placeholder="Alle categorieën"
+            options={options.categories}
+            selected={filters.categories}
+            onChange={(value) => setFilter("categories", value)}
+          />
+        )}
+
+        {countActiveFilters(filters) > 0 && (
+          <button
+            type="button"
+            onClick={() => setFilters(EMPTY_FILTERS)}
+            className="w-full rounded-lg border border-border bg-button px-4 py-2 transition hover:bg-border"
+          >
+            Wis filters
+          </button>
+        )}
+      </div>
+
       <button
         type="button"
         onClick={onRandom}
         disabled={resultCount === 0}
-        className="group flex w-full items-center justify-center gap-3 rounded-lg bg-[#f6f1e4] px-4 py-3 text-lg font-semibold text-[#1E203C] transition hover:bg-white disabled:opacity-50"
+        className="group mt-auto flex w-full items-center justify-center gap-3 rounded-lg border border-[#7da2e8]/60 bg-[#4270c4] px-4 py-3 text-lg font-semibold text-white shadow-lg shadow-black/50 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/60 active:translate-y-0 active:shadow-md disabled:pointer-events-none disabled:opacity-50 motion-reduce:transform-none"
       >
         <IoDice
           aria-hidden="true"
@@ -52,34 +82,6 @@ export default function Filters({
         />
         Kies een spel
       </button>
-
-      {numberField("players", "Aantal spelers", "4")}
-      <div className="grid grid-cols-2 gap-3">
-        {numberField("minDuration", "Min. minuten", "15")}
-        {numberField("maxDuration", "Max. minuten", "60")}
-      </div>
-      {chips("locations", "Locatie")}
-      {chips("gamemodes", "Spelmodus")}
-      {options.categories.length > 0 && (
-        <MultiSelect
-          id="filter-categories"
-          label="Categorieën"
-          placeholder="Alle categorieën"
-          options={options.categories}
-          selected={filters.categories}
-          onChange={(value) => setFilter("categories", value)}
-        />
-      )}
-
-      {countActiveFilters(filters) > 0 && (
-        <button
-          type="button"
-          onClick={() => setFilters(EMPTY_FILTERS)}
-          className="w-full rounded-lg border border-border bg-button px-4 py-2 transition hover:bg-border"
-        >
-          Wis filters
-        </button>
-      )}
     </div>
   );
 }
