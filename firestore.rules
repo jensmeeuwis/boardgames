@@ -37,7 +37,7 @@ service cloud.firestore {
       return name is string && name.size() > 0 && name.size() <= 50;
     }
 
-    // Alleen leesbaar voor jezelf. Een rol geef je via de Firebase Console.
+    // Alleen leesbaar voor jezelf en een admin. Een rol geef je via de Firebase Console.
     match /Users/{userId} {
       // Bestaande accounts nemen hun rol over uit de oude collectie Roles
       function hasLegacyRole() {
@@ -46,6 +46,7 @@ service cloud.firestore {
       }
 
       allow get: if signedIn() && me() == userId;
+      allow read: if isAdmin();
       allow create: if signedIn() && me() == userId
         && request.resource.data.keys().hasOnly(['username', 'role', 'friendCode', 'activeGroup', 'legacyRoleId'])
         && validName(request.resource.data.username)
@@ -132,9 +133,9 @@ service cloud.firestore {
       );
       allow read: if isAdmin();
       allow create: if signedIn()
-        && request.resource.data.userId == me()
-        && myProfile().role in ['editor', 'admin']
-        && validGame();
+        && validGame()
+        && ((request.resource.data.userId == me() && myProfile().role == 'editor')
+          || (request.resource.data.userId is string && isAdmin()));
       allow update: if signedIn() && validGame() && (
         (resource.data.userId == me() && request.resource.data.userId == me())
         || isAdmin()

@@ -54,6 +54,14 @@ export const createProfile = (userId, username, legacyRole) =>
     return { id: userId, ...profile };
   });
 
+// Alleen een admin mag alle gebruikers opvragen
+export const getAllUsers = async () => {
+  const { docs } = await getDocs(collection(db, "Users"));
+  return docs
+    .map((user) => ({ id: user.id, name: user.data().username }))
+    .sort((a, b) => a.name.localeCompare(b.name, "nl"));
+};
+
 // De beveiligingsregels geven toegang tot de spellen van je gekozen groep
 export const setActiveGroup = (userId, groupId) =>
   updateDoc(doc(db, "Users", userId), { activeGroup: groupId });

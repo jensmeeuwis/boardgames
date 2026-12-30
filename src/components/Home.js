@@ -7,7 +7,7 @@ import {
 } from "../api/boardgames";
 import { subscribeToFriendships } from "../api/friends";
 import { subscribeToGroups } from "../api/groups";
-import { setActiveGroup } from "../api/users";
+import { getAllUsers, setActiveGroup } from "../api/users";
 import useBoardgames, { ALL_OWNERS } from "../hooks/useBoardgames";
 import BoardgameDetail from "./BoardgameDetail";
 import BoardgameForm from "./BoardgameForm";
@@ -18,6 +18,7 @@ import Filters from "./Filters";
 import Header from "./Header";
 import Logo from "./Logo";
 import ProfileModal from "./ProfileModal";
+import Select from "./Select";
 import {
   countActiveFilters,
   EMPTY_FILTERS,
@@ -40,6 +41,7 @@ export default function Home({ profile }) {
   const [selectedId, setSelectedId] = useState(null);
   const [isRandomPick, setIsRandomPick] = useState(false);
   const [form, setForm] = useState(null); // { boardgame } of null
+  const [allUsers, setAllUsers] = useState(null); // alleen voor een admin
 
   const { id: userId, username, role } = profile;
 
@@ -81,6 +83,17 @@ export default function Home({ profile }) {
     return friendships && lists.every(Boolean) ? lists.flat() : null;
   }, [friendships, gamesByOwner, ownersKey]);
 
+  const scopeOptions = [
+    { value: "friends", label: "Mij en mijn vrienden" },
+    { value: "mine", label: "Alleen mij" },
+    ...(role === "admin" ? [{ value: "all", label: "Iedereen (admin)" }] : []),
+    ...groups.map(({ id, name }, i) => ({
+      value: id,
+      label: name,
+      heading: i === 0 ? "Groepen" : undefined,
+    })),
+  ];
+
   const changeScope = async (value) => {
     setScopeError(false);
     try {
@@ -120,12 +133,30 @@ export default function Home({ profile }) {
     setSelectedId(pool[Math.floor(Math.random() * pool.length)].id);
   };
 
+  // Lees de gebruikers pas als een admin het formulier opent, en maar één keer
+  const needsUsers = role === "admin" && form !== null && !allUsers;
+  useEffect(() => {
+    if (!needsUsers) return;
+    getAllUsers()
+      .then(setAllUsers)
+      .catch((error) => console.error("Error getting users: ", error));
+  }, [needsUsers]);
+
+  // Tijdens het laden, of als dat mislukt, kun je uit je vrienden kiezen
+  const selectableUsers =
+    role === "admin"
+      ? allUsers ?? [
+          { id: userId, name: username },
+          ...friends.map(({ friendId: id, name }) => ({ id, name })),
+        ]
+      : undefined;
+
   // De listener werkt de lijst bij, dus opnieuw ophalen is niet nodig
   const handleSave = async (data) => {
     if (form.boardgame) {
       await updateBoardgame(form.boardgame.id, data);
     } else {
-      await addBoardgame({ ...data, userId });
+      await addBoardgame({ userId, ...data });
     }
   };
 
@@ -182,30 +213,16 @@ export default function Home({ profile }) {
                   {visibleBoardgames.length}{" "}
                   {visibleBoardgames.length === 1 ? "bordspel" : "bordspellen"}
                 </p>
-                <label className="flex min-w-0 items-center gap-3">
-                  <span className="shrink-0 text-gray-300">Spellen van</span>
-                  <select
+                <div className="w-full sm:w-auto">
+                  <Select
                     id="scope"
+                    label="Spellen van"
+                    inline
+                    options={scopeOptions}
                     value={activeScope}
-                    onChange={(e) => changeScope(e.target.value)}
-                    className="min-w-0 rounded-lg border border-border bg-button px-3 py-2.5 outline-none transition focus:border-[#7da2e8] focus:ring-2 focus:ring-[#7da2e8]/40"
-                  >
-                    <option value="friends">Mij en mijn vrienden</option>
-                    <option value="mine">Alleen mij</option>
-                    {role === "admin" && (
-                      <option value="all">Iedereen (admin)</option>
-                    )}
-                    {groups.length > 0 && (
-                      <optgroup label="Groepen">
-                        {groups.map(({ id, name }) => (
-                          <option key={id} value={id}>
-                            {name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                  </select>
-                </label>
+                    onChange={changeScope}
+                  />
+                </div>
               </div>
               {scopeError && (
                 <p role="alert" className="mb-5 text-red-300">
@@ -257,15 +274,8 @@ export default function Home({ profile }) {
       {form && (
         <BoardgameForm
           boardgame={form.boardgame}
-          username={username}
-          owners={
-            role === "admin"
-              ? [
-                  { id: userId, name: username },
-                  ...friends.map(({ friendId: id, name }) => ({ id, name })),
-                ]
-              : undefined
-          }
+          profile={profile}
+          users={selectableUsers}
           onSubmit={handleSave}
           onClose={() => setForm(null)}
         />

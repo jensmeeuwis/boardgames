@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import Modal from "./Modal";
 import Field, { inputClass } from "./Field";
 import Chips from "./Chips";
+import Select from "./Select";
 import BoardgameImage from "./BoardgameImage";
 import { imageToDataUrl } from "../api/images";
 import { CATEGORIES, GAMEMODES } from "../utils/boardgames";
@@ -16,14 +17,13 @@ const numberFields = [
 // Zonder boardgame maakt dit formulier een nieuw spel aan, anders bewerkt het
 export default function BoardgameForm({
   boardgame,
-  username,
-  owners, // alleen voor een admin
+  profile,
+  users, // alleen voor een admin: iedereen die je als locatie kunt kiezen
   onSubmit,
   onClose,
 }) {
   const [values, setValues] = useState({
     name: boardgame?.name ?? "",
-    location: boardgame?.location ?? username,
     gamemode: boardgame?.gamemode || GAMEMODES[0],
     description: boardgame?.description ?? "",
     category: boardgame?.category ?? [],
@@ -32,14 +32,18 @@ export default function BoardgameForm({
     minDuration: boardgame?.minDuration || "",
     maxDuration: boardgame?.maxDuration || "",
   });
-  const [ownerId, setOwnerId] = useState(boardgame?.userId ?? "");
+  // Leeg = de locatie van een bestaand spel blijft zoals hij is
+  const [ownerId, setOwnerId] = useState(boardgame ? "" : profile.id);
   const [imageUrl, setImageUrl] = useState(null); // alleen bij een nieuwe foto
   const [loadingImage, setLoadingImage] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // De locatie ligt vast, behalve als er nog geen bekend is
-  const [locationLocked] = useState(Boolean(values.location));
+  const currentLocation = boardgame?.location || profile.username;
+  // De gebruiker die bij de huidige locatie van een bestaand spel hoort
+  const currentOwner = users?.find(
+    ({ id, name }) => id === boardgame?.userId && name === currentLocation
+  );
   const title = boardgame ? "Bordspel bewerken" : "Nieuw bordspel";
 
   const setValue = (key, value) =>
@@ -70,19 +74,22 @@ export default function BoardgameForm({
     const data = {
       ...values,
       name: values.name.trim(),
-      location: values.location.trim(),
+      location: currentLocation,
       description: values.description.trim(),
     };
     numberFields.forEach(({ key }) => {
       data[key] = Number(data[key]);
     });
 
-    if (boardgame && ownerId && ownerId !== boardgame.userId) {
-      data.userId = ownerId;
+    // Het spel hoort bij de gekozen gebruiker, zodat diens vrienden het zien
+    const owner = users?.find(({ id }) => id === ownerId);
+    if (owner) {
+      data.userId = owner.id;
+      data.location = owner.name;
     }
 
-    if (!data.name || !data.location) {
-      setError("Vul een naam en locatie in.");
+    if (!data.name) {
+      setError("Vul een naam in.");
       return;
     }
     if (data.minPlayers > data.maxPlayers) {
@@ -120,47 +127,28 @@ export default function BoardgameForm({
             onChange={(e) => setValue("name", e.target.value)}
             required
           />
-          <Field
-            id="game-location"
-            label="Locatie"
-            value={values.location}
-            onChange={(e) => setValue("location", e.target.value)}
-            readOnly={locationLocked}
-            required
-          />
+          {users ? (
+            <Select
+              id="game-location"
+              label="Locatie"
+              options={[
+                ...(boardgame && !currentOwner
+                  ? [{ value: "", label: currentLocation }]
+                  : []),
+                ...users.map(({ id, name }) => ({ value: id, label: name })),
+              ]}
+              value={ownerId || currentOwner?.id || ""}
+              onChange={setOwnerId}
+            />
+          ) : (
+            <div>
+              <p className="mb-2 text-sm font-medium">Locatie</p>
+              <p className="truncate rounded-lg border border-border px-4 py-3 text-white">
+                {currentLocation}
+              </p>
+            </div>
+          )}
         </div>
-
-        {boardgame && owners && (
-          <div>
-            <label
-              htmlFor="game-owner"
-              className="mb-2 block text-sm font-medium"
-            >
-              Eigenaar
-            </label>
-            <select
-              id="game-owner"
-              className={inputClass}
-              value={ownerId}
-              onChange={(e) => {
-                const owner = owners.find(({ id }) => id === e.target.value);
-                setOwnerId(e.target.value);
-                setValue("location", owner?.name ?? boardgame.location);
-              }}
-            >
-              {!owners.some(({ id }) => id === boardgame.userId) && (
-                <option value={boardgame.userId ?? ""}>
-                  {boardgame.userId ? "Huidige eigenaar" : "Geen eigenaar"}
-                </option>
-              )}
-              {owners.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
 
         <div className="grid grid-cols-2 gap-5">
           {numberFields.map(({ key, label, min }) => (
@@ -178,24 +166,15 @@ export default function BoardgameForm({
           ))}
         </div>
 
-        <div>
-          <label
-            htmlFor="game-gamemode"
-            className="mb-2 block text-sm font-medium"
-          >
-            Spelmodus
-          </label>
-          <select
-            id="game-gamemode"
-            className={inputClass}
-            value={values.gamemode}
-            onChange={(e) => setValue("gamemode", e.target.value)}
-          >
-            {[...new Set([...GAMEMODES, values.gamemode])].map((gamemode) => (
-              <option key={gamemode}>{gamemode}</option>
-            ))}
-          </select>
-        </div>
+        <Select
+          id="game-gamemode"
+          label="Spelmodus"
+          options={[...new Set([...GAMEMODES, values.gamemode])].map(
+            (gamemode) => ({ value: gamemode, label: gamemode })
+          )}
+          value={values.gamemode}
+          onChange={(gamemode) => setValue("gamemode", gamemode)}
+        />
 
         <div>
           <label

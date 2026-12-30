@@ -93,6 +93,12 @@ const click = (name) =>
   act(async () => fireEvent.click(screen.getByRole("button", { name })));
 const change = (element, value) =>
   act(async () => fireEvent.change(element, { target: { value } }));
+const choose = async (label, option) => {
+  await click(new RegExp(`^${label}`));
+  await act(async () =>
+    fireEvent.click(screen.getByRole("option", { name: option }))
+  );
+};
 const names = () =>
   screen.queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
 
@@ -125,16 +131,18 @@ test("toont alleen spellen van jezelf en geaccepteerde vrienden", async () => {
 test("toont bij een groep de spellen van alle leden", async () => {
   await start({ friendships: [friend], groups: [group] });
   expect(names()).toEqual(["Azul", "Catan"]);
-  await change(screen.getByLabelText("Spellen van"), "g1");
+  await choose("Spellen van", "Spellenavond");
   expect(usersApi.setActiveGroup).toHaveBeenCalledWith("u1", "g1");
   expect(names()).toEqual(["Azul", "Catan", "Splendor"]);
-  await change(screen.getByLabelText("Spellen van"), "mine");
+  await choose("Spellen van", "Alleen mij");
   expect(names()).toEqual(["Catan"]);
   expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(3);
 });
 
 test("alleen een admin kan alle spellen kiezen", async () => {
   await start({ role: "editor" });
+  await click(/^Spellen van/);
+  expect(screen.getAllByRole("option")).toHaveLength(2);
   expect(screen.queryByText("Iedereen (admin)")).toBeNull();
 });
 
@@ -229,11 +237,19 @@ test("een editor kan een spel zonder foto toevoegen", async () => {
   await click("Maak bordspel aan");
   const saved = boardgamesApi.addBoardgame.mock.calls[0][0];
   expect(saved).toMatchObject({ name: "Splendor", location: "Jens", userId: "u1" });
+  // De locatie is geen invoerveld en alleen een admin leest alle gebruikers
+  expect(document.querySelector("#game-location")).toBeNull();
+  expect(usersApi.getAllUsers).not.toHaveBeenCalled();
   expect(Object.values(saved)).not.toContain(undefined);
   expect(saved).not.toHaveProperty("imageUrl");
 });
 
-test("een admin kan een foto en eigenaar wijzigen", async () => {
+test("een admin kan een foto en locatie wijzigen", async () => {
+  usersApi.getAllUsers.mockResolvedValue([
+    { id: "u1", name: "Jens" },
+    { id: "u3", name: "Robin" },
+    { id: "u2", name: "Sam" },
+  ]);
   await start({ role: "admin", friendships: [friend] });
   await click(/Catan/);
   await click("Bewerk");
@@ -249,14 +265,15 @@ test("een admin kan een foto en eigenaar wijzigen", async () => {
 
   imagesApi.imageToDataUrl.mockResolvedValueOnce("data:image/jpeg;base64,abc");
   await chooseImage();
-  await change(screen.getByLabelText("Eigenaar"), "u2");
+  expect(screen.getByRole("button", { name: "Locatie Jens" })).toBeVisible();
+  await choose("Locatie", "Robin");
   await click("Opslaan");
   expect(boardgamesApi.updateBoardgame).toHaveBeenCalledWith(
     "1",
     expect.objectContaining({
       imageUrl: "data:image/jpeg;base64,abc",
-      userId: "u2",
-      location: "Sam",
+      userId: "u3",
+      location: "Robin",
     })
   );
 });

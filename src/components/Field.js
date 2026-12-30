@@ -9,13 +9,7 @@ export default function Field({ id, label, ...props }) {
       <label htmlFor={id} className="mb-2 block text-sm font-medium">
         {label}
       </label>
-      <input
-        id={id}
-        className={`${inputClass} ${
-          props.readOnly ? "cursor-not-allowed opacity-70" : ""
-        }`}
-        {...props}
-      />
+      <input id={id} className={inputClass} {...props} />
     </div>
   );
 }
