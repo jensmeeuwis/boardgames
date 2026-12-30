@@ -3,6 +3,7 @@ import { login, register } from "../api/auth";
 import { motion, AnimatePresence, MotionConfig } from "motion/react";
 import Dice from "./Dice";
 import Field from "./Field";
+import Logo from "./Logo";
 
 const slide = { type: "spring", duration: 0.9, bounce: 0.15 };
 
@@ -62,7 +63,9 @@ export default function Auth({ onRegister }) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex min-h-screen w-full flex-col items-center justify-center gap-8 bg-gradient-to-b from-button to-[#355EA9] px-4 py-8 text-white">
-        <h1 className="text-4xl font-bold sm:text-5xl lg:hidden">Boardgames</h1>
+        <h1 className="lg:hidden">
+          <Logo className="text-4xl sm:text-5xl" />
+        </h1>
 
         <motion.div
           className="relative w-full max-w-md overflow-hidden rounded-3xl bg-[#1E203C] shadow-2xl shadow-black/50 lg:max-w-5xl"
@@ -163,7 +166,9 @@ export default function Auth({ onRegister }) {
             <div className="absolute inset-0 bg-gradient-to-b from-[#1E203C]/80 via-[#1E203C]/85 to-[#355EA9]/90" />
 
             <div className="relative flex h-full flex-col items-center justify-between p-12 text-center">
-              <h1 className="text-5xl font-bold">Boardgames</h1>
+              <h1>
+                <Logo className="text-5xl" />
+              </h1>
 
               <Dice rolled={!showLogin} />
 

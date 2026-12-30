@@ -16,6 +16,7 @@ import BoardgameList, {
 } from "./BoardgameList";
 import Filters from "./Filters";
 import Header from "./Header";
+import Logo from "./Logo";
 import ProfileModal from "./ProfileModal";
 import {
   countActiveFilters,
@@ -137,7 +138,7 @@ export default function Home({ profile }) {
           showFilters ? "block" : "hidden"
         } fixed inset-x-0 bottom-0 top-[4.75rem] z-20 overflow-y-auto bg-gradient-to-b from-button to-[#355EA9] p-6 lg:sticky lg:p-5 lg:top-0 lg:flex lg:h-screen lg:flex-col lg:w-80 lg:shrink-0`}
       >
-        <p className="mb-4 text-3xl font-bold max-lg:hidden">Boardgames</p>
+        <Logo className="mb-4 text-3xl max-lg:hidden" />
         <Filters
           filters={filters}
           setFilters={setFilters}
