@@ -3,6 +3,7 @@ import { IoDice, IoPencil, IoTrashOutline } from "react-icons/io5";
 import Modal from "./Modal";
 import BoardgameImage from "./BoardgameImage";
 import BoardgameFacts from "./BoardgameFacts";
+import CategoryTags from "./CategoryTags";
 
 const buttonClass =
   "flex items-center justify-center gap-2 rounded-lg border border-border bg-button px-4 py-2.5 transition hover:bg-border disabled:opacity-60";
@@ -47,11 +48,7 @@ export default function BoardgameDetail({
             {boardgame.description}
           </p>
         )}
-        {boardgame.category.length > 0 && (
-          <p className="text-sm text-gray-300">
-            {boardgame.category.join(", ")}
-          </p>
-        )}
+        <CategoryTags categories={boardgame.category} />
 
         {error && (
           <p role="alert" className="text-sm text-red-300">

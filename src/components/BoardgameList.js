@@ -1,6 +1,7 @@
 import React from "react";
 import BoardgameImage from "./BoardgameImage";
 import BoardgameFacts from "./BoardgameFacts";
+import CategoryTags from "./CategoryTags";
 
 const gridClass =
   "grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
@@ -37,11 +38,7 @@ export default function BoardgameList({ boardgames, onSelect }) {
               <h2 className="line-clamp-2 text-xl font-semibold">
                 {boardgame.name}
               </h2>
-              {boardgame.category.length > 0 && (
-                <p className="line-clamp-2 text-sm text-gray-300">
-                  {boardgame.category.join(", ")}
-                </p>
-              )}
+              <CategoryTags categories={boardgame.category} max={4} />
               <BoardgameFacts boardgame={boardgame} className="mt-auto pt-2" />
             </div>
           </button>
