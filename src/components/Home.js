@@ -17,12 +17,9 @@ import useBoardgames from "../hooks/useBoardgames";
 import useCollections from "../hooks/useCollections";
 import BoardgameDetail from "./BoardgameDetail";
 import BoardgameForm from "./BoardgameForm";
-import BoardgameList, {
-  BoardgameListSkeleton,
-} from "./BoardgameList";
+import BoardgameList, { BoardgameListSkeleton } from "./BoardgameList";
 import Filters from "./Filters";
 import Header from "./Header";
-import Logo from "./Logo";
 import ProfileModal from "./ProfileModal";
 import ScrollToTop from "./ScrollToTop";
 import Select from "./Select";
@@ -147,7 +144,9 @@ export default function Home({ profile }) {
   const gamesById = useBoardgames(
     collectionsLoaded
       ? [
-          ...ownerIds.flatMap((id) => Object.keys(collections[id]?.games ?? {})),
+          ...ownerIds.flatMap((id) =>
+            Object.keys(collections[id]?.games ?? {})
+          ),
           // Een spel op een wishlist kan van iemand zijn die je niet kent
           ...Object.keys(collections[wishlistOwner]?.wishlist ?? {}),
         ]
@@ -186,8 +185,8 @@ export default function Home({ profile }) {
     const ids = wishlistOwner
       ? Object.keys(collections[wishlistOwner]?.wishlist ?? {})
       : showAll
-      ? Object.keys(gamesById)
-      : [...locations.keys()];
+        ? Object.keys(gamesById)
+        : [...locations.keys()];
     return ids
       .filter((id) => gamesById[id]) // kan door een admin verwijderd zijn
       .map((id) => ({
@@ -285,7 +284,8 @@ export default function Home({ profile }) {
   };
 
   // Lees de gebruikers pas als een admin ze nodig heeft, en maar één keer
-  const needsUsers = role === "admin" && (form !== null || showAll) && !allUsers;
+  const needsUsers =
+    role === "admin" && (form !== null || showAll) && !allUsers;
   useEffect(() => {
     if (!needsUsers) return;
     getAllUsers()
@@ -296,10 +296,10 @@ export default function Home({ profile }) {
   // Tijdens het laden, of als dat mislukt, kun je uit je vrienden kiezen
   const selectableUsers =
     role === "admin"
-      ? allUsers ?? [
+      ? (allUsers ?? [
           me,
           ...friends.map(({ friendId: id, name }) => ({ id, name })),
-        ]
+        ])
       : undefined;
 
   // De listener werkt de lijst bij, dus opnieuw ophalen is niet nodig
@@ -321,131 +321,132 @@ export default function Home({ profile }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#1E203C] text-white lg:flex">
-      {/* Op mobiel vult dit paneel het scherm onder de zoekbalk. Het begint iets
-          achter die balk, zodat er geen kier tussen zit */}
-      <aside
-        id="filters"
-        className={`${
-          showFilters ? "block" : "hidden"
-        } ${
-          filtersCollapsed ? "lg:invisible lg:-ml-80" : ""
-        } fixed inset-x-0 bottom-0 top-16 z-20 overflow-y-auto overscroll-contain bg-gradient-to-b from-button to-[#355EA9] p-6 pt-8 lg:sticky lg:inset-x-auto lg:p-5 lg:top-0 lg:flex lg:h-screen lg:flex-col lg:w-80 lg:shrink-0 lg:transition-[margin,visibility] lg:duration-300 motion-reduce:transition-none`}
-      >
-        <Logo className="mb-4 text-3xl max-lg:hidden" />
-        <Filters
-          filters={filters}
-          setFilters={setFilters}
-          options={options}
-          resultCount={visibleBoardgames.length}
-          onRandom={pickRandom}
-        />
-        <button
-          type="button"
-          onClick={() => setShowFilters(false)}
-          className="mt-6 w-full rounded-lg bg-[#1E203C] px-4 py-3 lg:hidden"
+    <div className="min-h-screen bg-[#1E203C] text-white">
+      <Header
+        search={search}
+        setSearch={setSearch}
+        sortOrder={sortOrder}
+        setSortOrder={setSortOrder}
+        showFilters={showFilters}
+        toggleFilters={() => setShowFilters(!showFilters)}
+        filtersCollapsed={filtersCollapsed}
+        toggleCollapsed={() => setFiltersCollapsed(!filtersCollapsed)}
+        activeFilters={countActiveFilters(filters)}
+        onAdd={() => canAdd && setForm({})}
+        username={username}
+        requestCount={requestCount}
+        onProfile={() => setShowProfile(true)}
+      />
+
+      <div className="lg:flex">
+        {/* Op mobiel vult dit paneel het scherm onder de zoekbalk. Het begint iets
+            achter die balk, zodat er geen kier tussen zit */}
+        <aside
+          id="filters"
+          className={`${showFilters ? "block" : "hidden"} ${
+            filtersCollapsed ? "lg:invisible lg:-ml-80" : ""
+          } fixed inset-x-0 bottom-0 top-16 z-20 overflow-y-auto overscroll-contain bg-gradient-to-b from-button to-[#355EA9] p-6 pt-8 lg:sticky lg:inset-x-auto lg:p-5 lg:top-[4.5rem] lg:flex lg:h-[calc(100vh-4.5rem)] lg:flex-col lg:w-80 lg:shrink-0 lg:transition-[margin,visibility] lg:duration-300 motion-reduce:transition-none`}
         >
-          Toon resultaten ({visibleBoardgames.length})
-        </button>
-      </aside>
+          <Filters
+            filters={filters}
+            setFilters={setFilters}
+            options={options}
+            resultCount={visibleBoardgames.length}
+            onRandom={pickRandom}
+          />
+          <button
+            type="button"
+            onClick={() => setShowFilters(false)}
+            className="mt-6 w-full rounded-lg bg-[#1E203C] px-4 py-3 lg:hidden"
+          >
+            Toon resultaten ({visibleBoardgames.length})
+          </button>
+        </aside>
 
-      <div className="min-w-0 flex-1">
-        <Header
-          search={search}
-          setSearch={setSearch}
-          sortOrder={sortOrder}
-          setSortOrder={setSortOrder}
-          showFilters={showFilters}
-          toggleFilters={() => setShowFilters(!showFilters)}
-          filtersCollapsed={filtersCollapsed}
-          toggleCollapsed={() => setFiltersCollapsed(!filtersCollapsed)}
-          activeFilters={countActiveFilters(filters)}
-          onAdd={() => canAdd && setForm({})}
-          username={username}
-          requestCount={requestCount}
-          onProfile={() => setShowProfile(true)}
-        />
-
-        <main className="mx-auto max-w-7xl p-4 sm:p-8">
-          <h1 className="sr-only">Bordspellen</h1>
-          {migrationFailed ? (
-            <p role="alert" className="py-16 text-center text-red-300">
-              Je spellen konden niet geladen worden. Ververs de pagina om het
-              opnieuw te proberen.
-            </p>
-          ) : !boardgames ? (
-            <BoardgameListSkeleton />
-          ) : (
-            <>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-gray-300" aria-live="polite">
-                  {visibleBoardgames.length}{" "}
-                  {visibleBoardgames.length === 1 ? "bordspel" : "bordspellen"}
-                </p>
-                <div className="w-full sm:w-auto">
-                  <Select
-                    id="scope"
-                    label="Spellen van"
-                    inline
-                    options={scopeOptions}
-                    value={activeScope}
-                    onChange={changeScope}
-                  />
-                </div>
-              </div>
-              {scopeError && (
-                <p role="alert" className="mb-5 text-red-300">
-                  Deze groep kon niet geladen worden. Probeer het opnieuw.
-                </p>
-              )}
-              {toggleError && (
-                <p role="alert" className="mb-5 text-red-300">
-                  {toggleError}
-                </p>
-              )}
-              {visibleBoardgames.length > 0 ? (
-                <BoardgameList
-                  boardgames={visibleBoardgames}
-                  favorites={favorites}
-                  onToggleFavorite={toggleFavorite}
-                  isMine={isMine}
-                  isWished={isWished}
-                  onToggleWish={toggleWish}
-                  onSelect={selectBoardgame}
-                />
-              ) : (
-                <div className="py-16 text-center">
-                  <p className="text-xl font-medium">
-                    {boardgames.length > 0
-                      ? "Geen spellen gevonden"
-                      : wishlistOwner
-                      ? "Deze wishlist is nog leeg"
-                      : "Er zijn nog geen bordspellen"}
+        <div className="min-w-0 flex-1">
+          <main className="mx-auto max-w-[160rem] p-4 sm:p-8">
+            <h1 className="sr-only">Bordspellen</h1>
+            {migrationFailed ? (
+              <p role="alert" className="py-16 text-center text-red-300">
+                Je spellen konden niet geladen worden. Ververs de pagina om het
+                opnieuw te proberen.
+              </p>
+            ) : !boardgames ? (
+              <BoardgameListSkeleton />
+            ) : (
+              <>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-gray-300" aria-live="polite">
+                    {visibleBoardgames.length}{" "}
+                    {visibleBoardgames.length === 1
+                      ? "bordspel"
+                      : "bordspellen"}
                   </p>
-                  {boardgames.length === 0 && wishlistOwner === userId && (
-                    <p className="mt-2 text-gray-300">
-                      Klik bij een spel op het cadeautje om het erop te zetten.
-                      Je vrienden kunnen je wishlist zien.
-                    </p>
-                  )}
-                  {boardgames.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFilters(EMPTY_FILTERS);
-                        setSearch("");
-                      }}
-                      className="mt-4 rounded-lg border border-border bg-button px-5 py-3 transition hover:bg-border"
-                    >
-                      Wis zoekopdracht en filters
-                    </button>
-                  )}
+                  <div className="w-full sm:w-auto">
+                    <Select
+                      id="scope"
+                      label="Spellen van"
+                      inline
+                      options={scopeOptions}
+                      value={activeScope}
+                      onChange={changeScope}
+                    />
+                  </div>
                 </div>
-              )}
-            </>
-          )}
-        </main>
-        <ScrollToTop />
+                {scopeError && (
+                  <p role="alert" className="mb-5 text-red-300">
+                    Deze groep kon niet geladen worden. Probeer het opnieuw.
+                  </p>
+                )}
+                {toggleError && (
+                  <p role="alert" className="mb-5 text-red-300">
+                    {toggleError}
+                  </p>
+                )}
+                {visibleBoardgames.length > 0 ? (
+                  <BoardgameList
+                    boardgames={visibleBoardgames}
+                    favorites={favorites}
+                    onToggleFavorite={toggleFavorite}
+                    isMine={isMine}
+                    isWished={isWished}
+                    onToggleWish={toggleWish}
+                    onSelect={selectBoardgame}
+                  />
+                ) : (
+                  <div className="py-16 text-center">
+                    <p className="text-xl font-medium">
+                      {boardgames.length > 0
+                        ? "Geen spellen gevonden"
+                        : wishlistOwner
+                          ? "Deze wishlist is nog leeg"
+                          : "Er zijn nog geen bordspellen"}
+                    </p>
+                    {boardgames.length === 0 && wishlistOwner === userId && (
+                      <p className="mt-2 text-gray-300">
+                        Klik bij een spel op het cadeautje om het erop te
+                        zetten. Je vrienden kunnen je wishlist zien.
+                      </p>
+                    )}
+                    {boardgames.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilters(EMPTY_FILTERS);
+                          setSearch("");
+                        }}
+                        className="mt-4 rounded-lg border border-border bg-button px-5 py-3 transition hover:bg-border"
+                      >
+                        Wis zoekopdracht en filters
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </main>
+          <ScrollToTop />
+        </div>
       </div>
 
       {selectedBoardgame && !form && (

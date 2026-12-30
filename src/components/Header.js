@@ -46,9 +46,9 @@ export default function Header({
     : "Filters inklappen";
 
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between gap-1 border-b border-border bg-button px-3 py-3 sm:gap-2 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-[4.5rem] items-center justify-between gap-1 border-b border-border bg-button px-3 sm:gap-2 sm:px-6">
       {/* Beide zijkanten zijn even breed, zodat de zoekbalk in het midden staat */}
-      <div className="flex items-center gap-3 md:flex-1">
+      <div className="flex items-center gap-2 md:flex-1">
         <button
           type="button"
           onClick={toggleFilters}
@@ -67,7 +67,7 @@ export default function Header({
           aria-controls="filters"
           aria-label={collapseLabel}
           title={collapseLabel}
-          className={`${iconButtonClass} max-lg:hidden`}
+          className={`${iconButtonClass} -ml-2 max-lg:hidden`}
         >
           {filtersCollapsed ? (
             <>
@@ -78,7 +78,7 @@ export default function Header({
             <TbLayoutSidebarLeftCollapse />
           )}
         </button>
-        {filtersCollapsed && <Logo className="text-2xl max-lg:hidden" />}
+        <Logo className="text-xl max-lg:hidden xl:text-2xl" />
       </div>
 
       <div className="relative min-w-0 max-w-xl flex-1 md:flex-[2]">

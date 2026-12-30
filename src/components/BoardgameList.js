@@ -8,8 +8,9 @@ import WishlistButton from "./WishlistButton";
 const cardButtonClass =
   "absolute top-3 shadow-lg shadow-black/40 duration-300 group-hover:-translate-y-1 motion-reduce:transform-none";
 
+// Zoveel kolommen als er passen, dus ook meer als de filters zijn ingeklapt
 const gridClass =
-  "grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
+  "grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-6";
 
 export function BoardgameListSkeleton() {
   return (
