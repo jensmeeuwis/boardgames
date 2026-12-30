@@ -120,7 +120,6 @@ export default function BoardgameForm({
           <Field
             id="game-name"
             label="Naam"
-            placeholder="Beverbende"
             value={values.name}
             onChange={(e) => setValue("name", e.target.value)}
             required
