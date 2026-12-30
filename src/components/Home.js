@@ -44,6 +44,13 @@ export default function Home({ profile }) {
   const [sortOrder, setSortOrder] = useState("asc");
   const [showFilters, setShowFilters] = useState(false);
 
+  // Op mobiel mogen de spellen achter het filterscherm niet meescrollen
+  useEffect(() => {
+    if (!showFilters) return;
+    document.body.classList.add("max-lg:overflow-hidden");
+    return () => document.body.classList.remove("max-lg:overflow-hidden");
+  }, [showFilters]);
+
   const [selectedId, setSelectedId] = useState(null);
   const [isRandomPick, setIsRandomPick] = useState(false);
   const [form, setForm] = useState(null); // { boardgame } of null
@@ -240,12 +247,13 @@ export default function Home({ profile }) {
 
   return (
     <div className="min-h-screen bg-[#1E203C] text-white lg:flex">
-      {/* Op mobiel klapt dit paneel open onder de zoekbalk */}
+      {/* Op mobiel vult dit paneel het scherm onder de zoekbalk. Het begint iets
+          achter die balk, zodat er geen kier tussen zit */}
       <aside
         id="filters"
         className={`${
           showFilters ? "block" : "hidden"
-        } fixed inset-x-0 bottom-0 top-[4.75rem] z-20 overflow-y-auto bg-gradient-to-b from-button to-[#355EA9] p-6 lg:sticky lg:p-5 lg:top-0 lg:flex lg:h-screen lg:flex-col lg:w-80 lg:shrink-0`}
+        } fixed inset-x-0 bottom-0 top-16 z-20 overflow-y-auto overscroll-contain bg-gradient-to-b from-button to-[#355EA9] p-6 pt-8 lg:sticky lg:p-5 lg:top-0 lg:flex lg:h-screen lg:flex-col lg:w-80 lg:shrink-0`}
       >
         <Logo className="mb-4 text-3xl max-lg:hidden" />
         <Filters
