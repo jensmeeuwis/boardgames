@@ -198,7 +198,7 @@ test("alleen de eigenaar van een groep kan leden beheren", async () => {
 
 test("zoekt, filtert en verwijdert zonder extra reads", async () => {
   await start({ friendships: [friend] });
-  await click(/Alle categorieën/);
+  await click(/^Categorieën/);
   fireEvent.click(screen.getByRole("checkbox", { name: "Puzzelen" }));
   expect(names()).toEqual(["Azul"]);
   await click("Wis filters");

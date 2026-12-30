@@ -1,9 +1,28 @@
 import React from "react";
-import { IoDice } from "react-icons/io5";
-import Field from "./Field";
+import {
+  IoDice,
+  IoGameControllerOutline,
+  IoHomeOutline,
+  IoPeopleOutline,
+  IoPricetagsOutline,
+  IoTimeOutline,
+} from "react-icons/io5";
+import { inputClass } from "./Field";
 import Chips from "./Chips";
 import MultiSelect from "./MultiSelect";
 import { countActiveFilters, EMPTY_FILTERS } from "../utils/boardgames";
+
+// Het icoon vervangt de zichtbare tekst; de naam verschijnt als je erop staat
+function FilterRow({ icon: Icon, label, children }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span title={label} className="shrink-0">
+        <Icon aria-hidden="true" className="h-6 w-6 text-[#9dbaf0]" />
+      </span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
 
 export default function Filters({
   filters,
@@ -15,48 +34,60 @@ export default function Filters({
   const setFilter = (key, value) =>
     setFilters((current) => ({ ...current, [key]: value }));
 
-  const numberField = (key, label, placeholder) => (
-    <Field
+  const numberInput = (key, label, placeholder) => (
+    <input
       id={`filter-${key}`}
-      label={label}
+      aria-label={label}
+      title={label}
       type="number"
       inputMode="numeric"
       min={0}
       placeholder={placeholder}
       value={filters[key]}
       onChange={(e) => setFilter(key, e.target.value)}
+      className={inputClass}
     />
   );
 
-  const chips = (key, label) =>
+  const chips = (key, label, icon) =>
     options[key].length > 0 && (
-      <Chips
-        label={label}
-        options={options[key]}
-        selected={filters[key]}
-        onChange={(value) => setFilter(key, value)}
-      />
+      <FilterRow icon={icon} label={label}>
+        <Chips
+          label={label}
+          hideLabel
+          options={options[key]}
+          selected={filters[key]}
+          onChange={(value) => setFilter(key, value)}
+        />
+      </FilterRow>
     );
 
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-col gap-4">
-        {numberField("players", "Aantal spelers", "4")}
-        <div className="grid grid-cols-2 gap-3">
-          {numberField("minDuration", "Min. minuten", "15")}
-          {numberField("maxDuration", "Max. minuten", "60")}
-        </div>
-        {chips("locations", "Locatie")}
-        {chips("gamemodes", "Spelmodus")}
+        <FilterRow icon={IoPeopleOutline} label="Aantal spelers">
+          {numberInput("players", "Aantal spelers", "Spelers")}
+        </FilterRow>
+        <FilterRow icon={IoTimeOutline} label="Speelduur in minuten">
+          <div className="grid grid-cols-2 gap-3">
+            {numberInput("minDuration", "Min. minuten", "Min.")}
+            {numberInput("maxDuration", "Max. minuten", "Max.")}
+          </div>
+        </FilterRow>
+        {chips("locations", "Locatie", IoHomeOutline)}
+        {chips("gamemodes", "Spelmodus", IoGameControllerOutline)}
         {options.categories.length > 0 && (
-          <MultiSelect
-            id="filter-categories"
-            label="Categorieën"
-            placeholder="Alle categorieën"
-            options={options.categories}
-            selected={filters.categories}
-            onChange={(value) => setFilter("categories", value)}
-          />
+          <FilterRow icon={IoPricetagsOutline} label="Categorieën">
+            <MultiSelect
+              id="filter-categories"
+              label="Categorieën"
+              hideLabel
+              placeholder="Categorieën"
+              options={options.categories}
+              selected={filters.categories}
+              onChange={(value) => setFilter("categories", value)}
+            />
+          </FilterRow>
         )}
 
         {countActiveFilters(filters) > 0 && (

@@ -3,6 +3,7 @@ import React from "react";
 // Met max kun je niet meer dan dat aantal opties kiezen
 export default function Chips({
   label,
+  hideLabel, // alleen voor schermlezers
   options,
   selected,
   onChange,
@@ -19,7 +20,9 @@ export default function Chips({
 
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium">{label}</legend>
+      <legend className={hideLabel ? "sr-only" : "mb-2 text-sm font-medium"}>
+        {label}
+      </legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <button

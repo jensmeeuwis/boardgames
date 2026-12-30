@@ -5,6 +5,7 @@ import { inputClass } from "./Field";
 const MAX_HEIGHT = 288;
 export const OPTION_HEIGHT = 40;
 const LIST_PADDING = 10; // padding en rand van de lijst samen
+const ENOUGH_HEIGHT = 200; // vanaf hier liever korter omlaag dan omhoog
 const GAP = 4; // tussen de knop en de lijst
 const MARGIN = 8; // tussen de lijst en de rand van het paneel
 
@@ -27,6 +28,7 @@ const getVisibleArea = (element) => {
 export default function Dropdown({
   id,
   label,
+  hideLabel, // alleen voor schermlezers
   inline, // zet het label naast de knop in plaats van erboven
   text,
   placeholder,
@@ -63,7 +65,8 @@ export default function Dropdown({
       const button = buttonRef.current.getBoundingClientRect();
       const below = area.bottom - button.bottom - GAP - MARGIN;
       const above = button.top - area.top - GAP - MARGIN;
-      const openUp = needed > below && above > below;
+      const openUp =
+        below < Math.min(needed, ENOUGH_HEIGHT) && above > below;
       const maxHeight = Math.max(
         Math.min(openUp ? above : below, MAX_HEIGHT),
         120
@@ -80,7 +83,13 @@ export default function Dropdown({
     // De knop verschuift ook als andere filters groter of kleiner worden
     const observer =
       window.ResizeObserver && new ResizeObserver(updatePosition);
-    observer?.observe(container.parentElement);
+    for (
+      let element = container.parentElement;
+      element && element !== document.body;
+      element = element.parentElement
+    ) {
+      observer?.observe(element);
+    }
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
     return () => {
@@ -114,7 +123,11 @@ export default function Dropdown({
       <p
         id={`${id}-label`}
         className={
-          inline ? "shrink-0 text-gray-300" : "mb-2 text-sm font-medium"
+          hideLabel
+            ? "sr-only"
+            : inline
+            ? "shrink-0 text-gray-300"
+            : "mb-2 text-sm font-medium"
         }
       >
         {label}
