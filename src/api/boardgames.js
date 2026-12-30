@@ -5,6 +5,7 @@ import {
   deleteField,
   doc,
   documentId,
+  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -144,15 +145,11 @@ const commitInBatches = async (items, addToBatch) => {
 // voor iedereen, anderen alleen voor hun eigen spellen.
 export const migrateCollections = async ({ id: userId, username, role }) => {
   const isAdmin = role === "admin";
-  const [{ docs: games }, existing] = await Promise.all([
-    getDocs(
-      isAdmin
-        ? boardgamesRef
-        : query(boardgamesRef, where("userId", "==", userId))
-    ),
-    isAdmin ? getDocs(collectionsRef) : { docs: [] },
-  ]);
-  const migrated = new Set(existing.docs.map(({ id }) => id));
+  const { docs: games } = await getDocs(
+    isAdmin
+      ? boardgamesRef
+      : query(boardgamesRef, where("userId", "==", userId))
+  );
   const valid = games.filter((game) => {
     const { name } = game.data();
     return typeof name === "string" && name && name.length <= 200;
@@ -166,7 +163,15 @@ export const migrateCollections = async ({ id: userId, username, role }) => {
   );
 
   // 2. Maak de verzamelingen, met de locatie die bij het spel stond
-  const collections = new Map([[userId, {}]]);
+  // Kijk pas nu wie er al een heeft: een ander tabblad kan ons voor zijn geweest
+  const existing = isAdmin
+    ? (await getDocs(collectionsRef)).docs
+    : [await getDoc(doc(collectionsRef, userId))];
+  const migrated = new Set(
+    existing.filter((owner) => owner.exists()).map(({ id }) => id)
+  );
+  // Een lege map wist bij merge wat er al staat, dus alleen als er nog niets is
+  const collections = new Map(migrated.has(userId) ? [] : [[userId, {}]]);
   const moved = games.filter((game) => {
     const { userId: ownerId, location } = game.data();
     if (!ownerId || migrated.has(ownerId)) return false;
@@ -194,4 +199,32 @@ export const migrateCollections = async ({ id: userId, username, role }) => {
     ],
     (batch, write) => write(batch)
   );
+};
+
+// Zet je eigen spellen terug die nog een locatie hebben. Die verdwijnt bij het
+// omzetten, dus zulke spellen zijn nooit goed in je verzameling gekomen.
+export const restoreCollection = async ({ id: userId, username }) => {
+  const { docs } = await getDocs(
+    query(boardgamesRef, where("userId", "==", userId))
+  );
+  const lost = docs.filter((game) => {
+    const { name, location } = game.data();
+    return (
+      location !== undefined &&
+      typeof name === "string" &&
+      name &&
+      name.length <= 200
+    );
+  });
+
+  for (let i = 0; i < lost.length; i += MAX_BATCH) {
+    const chunk = lost.slice(i, i + MAX_BATCH);
+    const games = Object.fromEntries(
+      chunk.map((game) => [game.id, game.data().location || username])
+    );
+    const batch = writeBatch(db);
+    batch.set(doc(collectionsRef, userId), { games }, { merge: true });
+    chunk.forEach(({ ref }) => batch.update(ref, { location: deleteField() }));
+    await batch.commit();
+  }
 };

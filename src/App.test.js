@@ -71,6 +71,7 @@ beforeEach(() => {
     onChange(ids ? ids.map((id) => games[id]) : Object.values(games));
     return () => {};
   });
+  boardgamesApi.restoreCollection.mockResolvedValue();
   boardgamesApi.subscribeToCollection.mockImplementation((owner, onChange) => {
     active.push(owner);
     pushCollection[owner] = (owned, wishlist = {}) =>
@@ -353,6 +354,18 @@ test("zet oude spellen één keer om", async () => {
   await act(async () => pushCollection.u1({ 1: "Jens" }));
   expect(names()).toEqual(["Catan"]);
   expect(boardgamesApi.migrateCollections).toHaveBeenCalledTimes(1);
+});
+
+test("herstelt je spellen alleen als je verzameling bij het openen leeg is", async () => {
+  collections.u1 = {};
+  await start();
+  expect(boardgamesApi.restoreCollection).toHaveBeenCalledTimes(1);
+  expect(boardgamesApi.migrateCollections).not.toHaveBeenCalled();
+  await act(async () => pushCollection.u1({ 1: "Jens" }));
+  expect(names()).toEqual(["Catan"]);
+  // Haal je daarna zelf alles weg, dan komt het niet terug
+  await act(async () => pushCollection.u1({}));
+  expect(boardgamesApi.restoreCollection).toHaveBeenCalledTimes(1);
 });
 
 test("werkt oude zoekwoorden bij van spellen die je mag bewerken", async () => {

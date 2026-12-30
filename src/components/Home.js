@@ -5,6 +5,7 @@ import {
   addToCollection,
   deleteBoardgame,
   migrateCollections,
+  restoreCollection,
   removeFromCollection,
   setWished,
   updateBoardgame,
@@ -136,6 +137,19 @@ export default function Home({ profile }) {
       setMigrationFailed(true);
     });
   }, [needsMigration, profile]);
+
+  // Is je verzameling bij het openen leeg, kijk dan één keer of er spellen
+  // van jou zijn die er bij het omzetten niet in gekomen zijn
+  const ownCollection = collections[userId];
+  const checkedRestore = useRef(false);
+  useEffect(() => {
+    if (!ownCollection || checkedRestore.current) return;
+    checkedRestore.current = true;
+    if (Object.keys(ownCollection.games).length > 0) return;
+    restoreCollection(profile).catch((error) =>
+      console.error("Error restoring boardgames: ", error)
+    );
+  }, [ownCollection, profile]);
 
   const collectionsLoaded =
     friendships !== null &&

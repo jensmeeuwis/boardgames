@@ -96,7 +96,7 @@ export default function Auth({ onRegister }) {
                     id="username"
                     label="Naam"
                     type="text"
-                    placeholder="Jens"
+                    placeholder="Naam"
                     autoComplete="name"
                     maxLength={50}
                     value={username}
