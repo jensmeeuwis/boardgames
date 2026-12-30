@@ -17,6 +17,7 @@ const numberFields = [
 export default function BoardgameForm({
   boardgame,
   username,
+  owners, // alleen voor een admin
   onSubmit,
   onClose,
 }) {
@@ -31,6 +32,7 @@ export default function BoardgameForm({
     minDuration: boardgame?.minDuration || "",
     maxDuration: boardgame?.maxDuration || "",
   });
+  const [ownerId, setOwnerId] = useState(boardgame?.userId ?? "");
   const [imageUrl, setImageUrl] = useState(null); // alleen bij een nieuwe foto
   const [loadingImage, setLoadingImage] = useState(false);
   const [error, setError] = useState("");
@@ -74,6 +76,10 @@ export default function BoardgameForm({
     numberFields.forEach(({ key }) => {
       data[key] = Number(data[key]);
     });
+
+    if (boardgame && ownerId && ownerId !== boardgame.userId) {
+      data.userId = ownerId;
+    }
 
     if (!data.name || !data.location) {
       setError("Vul een naam en locatie in.");
@@ -123,6 +129,38 @@ export default function BoardgameForm({
             required
           />
         </div>
+
+        {boardgame && owners && (
+          <div>
+            <label
+              htmlFor="game-owner"
+              className="mb-2 block text-sm font-medium"
+            >
+              Eigenaar
+            </label>
+            <select
+              id="game-owner"
+              className={inputClass}
+              value={ownerId}
+              onChange={(e) => {
+                const owner = owners.find(({ id }) => id === e.target.value);
+                setOwnerId(e.target.value);
+                setValue("location", owner?.name ?? boardgame.location);
+              }}
+            >
+              {!owners.some(({ id }) => id === boardgame.userId) && (
+                <option value={boardgame.userId ?? ""}>
+                  {boardgame.userId ? "Huidige eigenaar" : "Geen eigenaar"}
+                </option>
+              )}
+              {owners.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-5">
           {numberFields.map(({ key, label, min }) => (

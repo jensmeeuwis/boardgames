@@ -1,141 +1,242 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import App from "./App";
 import * as authApi from "./api/auth";
 import * as boardgamesApi from "./api/boardgames";
+import * as friendsApi from "./api/friends";
+import * as groupsApi from "./api/groups";
 import * as imagesApi from "./api/images";
-import * as rolesApi from "./api/roles";
+import * as usersApi from "./api/users";
 import { normalizeBoardgame } from "./utils/boardgames";
 
 // De tests praten nooit met de echte Firebase
 jest.mock("./api/auth");
 jest.mock("./api/boardgames");
+jest.mock("./api/friends");
+jest.mock("./api/groups");
 jest.mock("./api/images");
-jest.mock("./api/roles");
+jest.mock("./api/users");
 
-const catan = normalizeBoardgame("1", {
-  name: "Catan",
-  userId: "u1",
-  imageUrl: "https://x/catan.jpg",
-});
-const azul = normalizeBoardgame("2", {
-  name: "Azul",
-  userId: "u2",
-  location: "Sam",
-  category: ["Puzzelen"],
-});
+const game = (id, name, userId, extra) =>
+  normalizeBoardgame(id, {
+    name,
+    userId,
+    location: "Jens",
+    minPlayers: 2,
+    maxPlayers: 4,
+    minDuration: 20,
+    maxDuration: 30,
+    ...extra,
+  });
+const games = {
+  u1: [game("1", "Catan", "u1")],
+  u2: [game("2", "Azul", "u2", { category: ["Puzzelen"] })],
+  u3: [game("3", "Splendor", "u3")],
+};
+const friend = {
+  id: "u1_u2",
+  friendId: "u2",
+  name: "Sam",
+  incoming: true,
+  accepted: true,
+};
+const group = {
+  id: "g1",
+  name: "Spellenavond",
+  ownerId: "u2",
+  members: ["u1", "u2", "u3"],
+  names: { u1: "Jens", u2: "Sam", u3: "Robin" },
+};
 
 let setUser;
-let pushGames;
-const unsubscribe = jest.fn();
+let pushFriendships;
+let active; // eigenaren met een open listener
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute("open", "");
   };
-  unsubscribe.mockReset();
+  active = [];
   authApi.subscribeToAuth.mockImplementation((onChange) => {
     setUser = onChange;
     return () => {};
   });
-  boardgamesApi.subscribeToBoardgames.mockImplementation((onChange) => {
-    pushGames = onChange;
-    return unsubscribe;
+  boardgamesApi.subscribeToBoardgames.mockImplementation((owner, onChange) => {
+    active.push(owner);
+    onChange(owner ? games[owner] : Object.values(games).flat());
+    return () => {
+      active = active.filter((id) => id !== owner);
+    };
   });
 });
 
-const start = async (role) => {
-  rolesApi.getUserRole.mockResolvedValue({ role, username: "Jens" });
+const start = async ({ role = "viewer", friendships = [], groups = [] } = {}) => {
+  usersApi.getProfile.mockResolvedValue({
+    id: "u1",
+    username: "Jens",
+    role,
+    friendCode: "ABCDEFGH",
+  });
+  friendsApi.subscribeToFriendships.mockImplementation((id, onChange) => {
+    pushFriendships = onChange;
+    onChange(friendships);
+    return () => {};
+  });
+  groupsApi.subscribeToGroups.mockImplementation((id, onChange) => {
+    onChange(groups);
+    return () => {};
+  });
   render(<App />);
   await act(async () => setUser({ uid: "u1" }));
-  await act(async () => pushGames([catan, azul]));
 };
 
 const click = (name) =>
   act(async () => fireEvent.click(screen.getByRole("button", { name })));
+const change = (element, value) =>
+  act(async () => fireEvent.change(element, { target: { value } }));
+const names = () =>
+  screen.queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
 
 test("leest niets zolang je niet bent ingelogd", async () => {
   render(<App />);
   await act(async () => setUser(null));
   expect(screen.getByText("Inloggen")).toBeInTheDocument();
-  expect(rolesApi.getUserRole).not.toHaveBeenCalled();
+  expect(usersApi.getProfile).not.toHaveBeenCalled();
   expect(boardgamesApi.subscribeToBoardgames).not.toHaveBeenCalled();
 });
 
-test("leest één keer, ook na zoeken, openen en verwijderen", async () => {
-  await start("viewer");
-  fireEvent.change(screen.getByRole("searchbox"), {
-    target: { value: "cat" },
-  });
-  expect(screen.queryByText("Azul")).toBeNull();
+test("toont alleen spellen van jezelf en geaccepteerde vrienden", async () => {
+  await start({ friendships: [{ ...friend, accepted: false }] });
+  expect(names()).toEqual(["Catan"]);
+  expect(active).toEqual(["u1"]);
 
+  await act(async () => pushFriendships([friend]));
+  expect(names()).toEqual(["Azul", "Catan"]);
+  // Je eigen spellen worden niet opnieuw gelezen
+  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(2);
+
+  await act(async () => pushFriendships([]));
+  expect(names()).toEqual(["Catan"]);
+  expect(active).toEqual(["u1"]);
+
+  await act(async () => setUser(null));
+  expect(active).toEqual([]);
+});
+
+test("toont bij een groep de spellen van alle leden", async () => {
+  await start({ friendships: [friend], groups: [group] });
+  expect(names()).toEqual(["Azul", "Catan"]);
+  await change(screen.getByLabelText("Spellen van"), "g1");
+  expect(usersApi.setActiveGroup).toHaveBeenCalledWith("u1", "g1");
+  expect(names()).toEqual(["Azul", "Catan", "Splendor"]);
+  await change(screen.getByLabelText("Spellen van"), "mine");
+  expect(names()).toEqual(["Catan"]);
+  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(3);
+});
+
+test("alleen een admin kan alle spellen kiezen", async () => {
+  await start({ role: "editor" });
+  expect(screen.queryByText("Iedereen (admin)")).toBeNull();
+});
+
+test("neemt naam en rol over van een bestaand account", async () => {
+  usersApi.getProfile.mockResolvedValue(null);
+  const legacy = { id: "r1", userId: "u1", role: "editor", username: "Jens" };
+  usersApi.getLegacyRole.mockResolvedValue(legacy);
+  usersApi.createProfile.mockReturnValue(new Promise(() => {}));
+  render(<App />);
+  await act(async () => setUser({ uid: "u1" }));
+  expect(usersApi.createProfile).toHaveBeenCalledWith("u1", "Jens", legacy);
+});
+
+test("vraagt om een naam als die onbekend is", async () => {
+  usersApi.getProfile.mockResolvedValue(null);
+  usersApi.getLegacyRole.mockResolvedValue(null);
+  usersApi.createProfile.mockReturnValue(new Promise(() => {}));
+  render(<App />);
+  await act(async () => setUser({ uid: "u1" }));
+  await change(screen.getByLabelText("Naam"), "Robin");
+  await click("Verder");
+  expect(usersApi.createProfile).toHaveBeenCalledWith("u1", "Robin", null);
+});
+
+test("voegt een vriend toe met een code", async () => {
+  friendsApi.findUserByCode.mockResolvedValue({ userId: "u3", username: "Robin" });
+  await start({ friendships: [friend] });
+  await click("Profiel");
+  const input = screen.getByLabelText("Vriend toevoegen met code");
+  await change(input, "abcd-efgh");
+  await click("Voeg toe");
+  expect(screen.getByRole("alert")).toHaveTextContent("eigen code");
+  await change(input, "wxyz-2345");
+  await click("Voeg toe");
+  expect(friendsApi.findUserByCode).toHaveBeenCalledWith("WXYZ2345");
+  expect(friendsApi.sendFriendRequest).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("status")).toHaveTextContent("Robin");
+});
+
+test("alleen de eigenaar van een groep kan leden beheren", async () => {
+  await start({
+    friendships: [friend],
+    groups: [group, { ...group, id: "g2", name: "Familie", ownerId: "u1", members: ["u1"] }],
+  });
+  await click("Profiel");
+  await click("Groepen");
+  const other = within(screen.getByRole("region", { name: "Spellenavond" }));
+  expect(other.queryByText("Haal weg")).toBeNull();
+  expect(other.getByText("Verlaat groep")).toBeInTheDocument();
+  await click("+ Sam");
+  expect(groupsApi.addGroupMember).toHaveBeenCalledWith("g2", friend);
+});
+
+test("zoekt, filtert en verwijdert zonder extra reads", async () => {
+  await start({ friendships: [friend] });
+  await click(/Alle categorieën/);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Puzzelen" }));
+  expect(names()).toEqual(["Azul"]);
+  await click("Wis filters");
+  await change(screen.getByRole("searchbox"), "cat");
+  expect(names()).toEqual(["Catan"]);
   await click(/Catan/);
   await click("Verwijder");
   expect(boardgamesApi.deleteBoardgame).not.toHaveBeenCalled();
   await click("Ja, verwijder");
   expect(boardgamesApi.deleteBoardgame).toHaveBeenCalledWith("1");
-
-  expect(rolesApi.getUserRole).toHaveBeenCalledTimes(1);
-  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(1);
-
-  await act(async () => setUser(null));
-  expect(unsubscribe).toHaveBeenCalledTimes(1);
-});
-
-test("filtert op categorie via de dropdown", async () => {
-  await start("viewer");
-  expect(screen.queryByRole("checkbox")).toBeNull();
-  await click(/Alle categorieën/);
-  fireEvent.click(screen.getByRole("checkbox", { name: "Puzzelen" }));
-  expect(screen.queryByText("Catan")).toBeNull();
-  expect(screen.getByText("Azul")).toBeInTheDocument();
-
-  fireEvent.pointerDown(document.body);
-  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(2);
+  expect(usersApi.getProfile).toHaveBeenCalledTimes(1);
 });
 
 test("een viewer kan niets toevoegen of andermans spel aanpassen", async () => {
-  await start("viewer");
+  await start({ friendships: [friend] });
   expect(screen.queryByRole("button", { name: "Nieuw bordspel" })).toBeNull();
   await click(/Azul/);
   expect(screen.queryByRole("button", { name: "Bewerk" })).toBeNull();
 });
 
 test("een editor kan een spel zonder foto toevoegen", async () => {
-  boardgamesApi.addBoardgame.mockResolvedValue();
-  await start("editor");
+  await start({ role: "editor" });
   await click("Nieuw bordspel");
   const fill = (label, value) =>
-    fireEvent.change(screen.getByLabelText(label, { selector: "[id^=game-]" }), {
-      target: { value },
-    });
-  fill("Naam", "Splendor");
-  fill("Min. spelers", "5");
-  fill("Max. spelers", "4");
-  fill("Min. tijd (minuten)", "30");
-  fill("Max. tijd (minuten)", "30");
+    change(screen.getByLabelText(label, { selector: "[id^=game-]" }), value);
+  await fill("Naam", "Splendor");
+  await fill("Min. spelers", "5");
+  await fill("Max. spelers", "4");
+  await fill("Min. tijd (minuten)", "30");
+  await fill("Max. tijd (minuten)", "30");
   await click("Maak bordspel aan");
   expect(screen.getByRole("alert")).toHaveTextContent("Min. spelers");
 
-  fill("Min. spelers", "2");
+  await fill("Min. spelers", "2");
   await click("Maak bordspel aan");
   const saved = boardgamesApi.addBoardgame.mock.calls[0][0];
-  expect(saved).toMatchObject({
-    name: "Splendor",
-    location: "Jens",
-    minPlayers: 2,
-    userId: "u1",
-  });
+  expect(saved).toMatchObject({ name: "Splendor", location: "Jens", userId: "u1" });
   expect(Object.values(saved)).not.toContain(undefined);
   expect(saved).not.toHaveProperty("imageUrl");
 });
 
-test("een admin kan elk spel bewerken", async () => {
-  boardgamesApi.updateBoardgame.mockResolvedValue();
-  await start("admin");
-  await click(/Azul/);
+test("een admin kan een foto en eigenaar wijzigen", async () => {
+  await start({ role: "admin", friendships: [friend] });
+  await click(/Catan/);
   await click("Bewerk");
-  expect(screen.getByLabelText("Naam")).toHaveValue("Azul");
-
   const chooseImage = () =>
     act(async () =>
       fireEvent.change(screen.getByLabelText("Foto (optioneel)"), {
@@ -148,15 +249,14 @@ test("een admin kan elk spel bewerken", async () => {
 
   imagesApi.imageToDataUrl.mockResolvedValueOnce("data:image/jpeg;base64,abc");
   await chooseImage();
-  for (const label of ["Min. spelers", "Max. spelers"]) {
-    fireEvent.change(screen.getByLabelText(label), { target: { value: "2" } });
-  }
-  for (const label of ["Min. tijd (minuten)", "Max. tijd (minuten)"]) {
-    fireEvent.change(screen.getByLabelText(label), { target: { value: "20" } });
-  }
+  await change(screen.getByLabelText("Eigenaar"), "u2");
   await click("Opslaan");
   expect(boardgamesApi.updateBoardgame).toHaveBeenCalledWith(
-    "2",
-    expect.objectContaining({ imageUrl: "data:image/jpeg;base64,abc" })
+    "1",
+    expect.objectContaining({
+      imageUrl: "data:image/jpeg;base64,abc",
+      userId: "u2",
+      location: "Sam",
+    })
   );
 });

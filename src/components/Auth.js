@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { login, register } from "../api/auth";
 import { motion, AnimatePresence, MotionConfig } from "motion/react";
-import { addRole } from "../api/roles";
 import Dice from "./Dice";
 import Field from "./Field";
 
@@ -22,7 +21,7 @@ const errorMessages = {
 const getErrorMessage = (error) =>
   errorMessages[error.code] ?? "Er ging iets mis. Probeer het opnieuw.";
 
-export default function Auth({ setUserRole }) {
+export default function Auth({ onRegister }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,15 +30,14 @@ export default function Auth({ setUserRole }) {
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
-    const user = await register(email, password);
-
-    const roleData = {
-      userId: user.uid,
-      role: "viewer",
-      username: username.trim(),
-    };
-    await addRole(roleData);
-    setUserRole(roleData);
+    // App maakt met deze naam het profiel aan zodra het account bestaat
+    onRegister(username.trim());
+    try {
+      await register(email, password);
+    } catch (error) {
+      onRegister("");
+      throw error;
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -97,6 +95,7 @@ export default function Auth({ setUserRole }) {
                     type="text"
                     placeholder="Jens"
                     autoComplete="name"
+                    maxLength={50}
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required

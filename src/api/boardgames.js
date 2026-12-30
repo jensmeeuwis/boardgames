@@ -5,17 +5,22 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
+  query,
   updateDoc,
+  where,
 } from "firebase/firestore";
 import { normalizeBoardgame } from "../utils/boardgames";
 
 const boardgamesCollectionRef = collection(db, "Boardgames");
 
 // Eén listener: na de eerste keer laden kosten alleen wijzigingen nog reads.
+// Zonder ownerId krijg je alle spellen; dat mag alleen een admin.
 // Geeft een functie terug waarmee je de listener weer stopt.
-export const subscribeToBoardgames = (onChange, onError) =>
+export const subscribeToBoardgames = (ownerId, onChange, onError) =>
   onSnapshot(
-    boardgamesCollectionRef,
+    ownerId
+      ? query(boardgamesCollectionRef, where("userId", "==", ownerId))
+      : boardgamesCollectionRef,
     (snapshot) =>
       onChange(
         snapshot.docs.map((doc) => normalizeBoardgame(doc.id, doc.data()))

@@ -2,7 +2,6 @@ import React from "react";
 import {
   IoAdd,
   IoFilter,
-  IoLogOutOutline,
   IoSearch,
 } from "react-icons/io5";
 import { BsSortAlphaDown, BsSortAlphaUp } from "react-icons/bs";
@@ -20,7 +19,9 @@ export default function Header({
   activeFilters,
   canAdd,
   onAdd,
-  onLogout,
+  username,
+  requestCount,
+  onProfile,
 }) {
   const ascending = sortOrder === "asc";
   const sortLabel = ascending ? "Sorteer van Z naar A" : "Sorteer van A naar Z";
@@ -84,12 +85,21 @@ export default function Header({
         )}
         <button
           type="button"
-          onClick={onLogout}
-          aria-label="Uitloggen"
-          title="Uitloggen"
-          className={iconButtonClass}
+          onClick={onProfile}
+          aria-label={
+            requestCount > 0
+              ? `Profiel, ${requestCount} nieuwe vriendschapsverzoeken`
+              : "Profiel"
+          }
+          title="Profiel"
+          className={`${iconButtonClass} bg-[#f6f1e4] !text-xl font-bold text-[#1E203C] hover:bg-white`}
         >
-          <IoLogOutOutline />
+          {username[0].toUpperCase()}
+          {requestCount > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-red-600 text-xs text-white">
+              {requestCount}
+            </span>
+          )}
         </button>
       </div>
     </header>
