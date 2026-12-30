@@ -25,6 +25,8 @@ export const CATEGORIES = [
   "Vaardigheid",
 ];
 
+export const MAX_CATEGORIES = 3;
+
 export const EMPTY_FILTERS = {
   players: "",
   minDuration: "",

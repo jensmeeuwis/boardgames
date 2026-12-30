@@ -1,6 +1,15 @@
 import React from "react";
 
-export default function Chips({ label, options, selected, onChange }) {
+// Met max kun je niet meer dan dat aantal opties kiezen
+export default function Chips({
+  label,
+  options,
+  selected,
+  onChange,
+  max = Infinity,
+}) {
+  const isFull = selected.length >= max;
+
   const toggle = (option) =>
     onChange(
       selected.includes(option)
@@ -17,8 +26,9 @@ export default function Chips({ label, options, selected, onChange }) {
             key={option}
             type="button"
             aria-pressed={selected.includes(option)}
+            disabled={isFull && !selected.includes(option)}
             onClick={() => toggle(option)}
-            className={`rounded-full border px-3 py-1.5 text-sm transition ${
+            className={`rounded-full border px-3 py-1.5 text-sm transition disabled:pointer-events-none disabled:opacity-40 ${
               selected.includes(option)
                 ? "border-white bg-white font-medium text-[#1E203C]"
                 : "border-border bg-button text-gray-200 hover:bg-border"

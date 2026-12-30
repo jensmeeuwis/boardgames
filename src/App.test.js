@@ -233,6 +233,11 @@ test("een editor kan een spel zonder foto toevoegen", async () => {
   await click("Maak bordspel aan");
   expect(screen.getByRole("alert")).toHaveTextContent("Min. spelers");
 
+  for (const category of ["Bluf", "Geluk", "Humor"]) await click(category);
+  expect(screen.getByRole("button", { name: "Kennis" })).toBeDisabled();
+  await click("Humor"); // een keuze weghalen maakt weer plek
+  await click("Kennis");
+
   await fill("Min. spelers", "2");
   await click("Maak bordspel aan");
   const saved = boardgamesApi.addBoardgame.mock.calls[0][0];
@@ -242,6 +247,7 @@ test("een editor kan een spel zonder foto toevoegen", async () => {
   expect(usersApi.getAllUsers).not.toHaveBeenCalled();
   expect(Object.values(saved)).not.toContain(undefined);
   expect(saved).not.toHaveProperty("imageUrl");
+  expect(saved.category).toEqual(["Bluf", "Geluk", "Kennis"]);
 });
 
 test("een admin kan een foto en locatie wijzigen", async () => {

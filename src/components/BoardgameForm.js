@@ -5,7 +5,7 @@ import Chips from "./Chips";
 import Select from "./Select";
 import BoardgameImage from "./BoardgameImage";
 import { imageToDataUrl } from "../api/images";
-import { CATEGORIES, GAMEMODES } from "../utils/boardgames";
+import { CATEGORIES, GAMEMODES, MAX_CATEGORIES } from "../utils/boardgames";
 
 const numberFields = [
   { key: "minPlayers", label: "Min. spelers", min: 1 },
@@ -175,7 +175,8 @@ export default function BoardgameForm({
         />
 
         <Chips
-          label="Categorieën"
+          label={`Categorieën (${values.category.length} van max. ${MAX_CATEGORIES})`}
+          max={MAX_CATEGORIES}
           options={[...new Set([...CATEGORIES, ...values.category])]}
           selected={values.category}
           onChange={(category) => setValue("category", category)}
