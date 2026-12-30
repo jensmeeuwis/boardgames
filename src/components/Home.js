@@ -43,7 +43,8 @@ export default function Home({ profile }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [search, setSearch] = useState("");
   const [sortOrder, setSortOrder] = useState("asc");
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(false); // op mobiel
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false); // op grote schermen
 
   // Op mobiel mogen de spellen achter het filterscherm niet meescrollen
   useEffect(() => {
@@ -254,7 +255,9 @@ export default function Home({ profile }) {
         id="filters"
         className={`${
           showFilters ? "block" : "hidden"
-        } fixed inset-x-0 bottom-0 top-16 z-20 overflow-y-auto overscroll-contain bg-gradient-to-b from-button to-[#355EA9] p-6 pt-8 lg:sticky lg:p-5 lg:top-0 lg:flex lg:h-screen lg:flex-col lg:w-80 lg:shrink-0`}
+        } ${
+          filtersCollapsed ? "lg:invisible lg:-ml-80" : ""
+        } fixed inset-x-0 bottom-0 top-16 z-20 overflow-y-auto overscroll-contain bg-gradient-to-b from-button to-[#355EA9] p-6 pt-8 lg:sticky lg:inset-x-auto lg:p-5 lg:top-0 lg:flex lg:h-screen lg:flex-col lg:w-80 lg:shrink-0 lg:transition-[margin,visibility] lg:duration-300 motion-reduce:transition-none`}
       >
         <Logo className="mb-4 text-3xl max-lg:hidden" />
         <Filters
@@ -281,6 +284,8 @@ export default function Home({ profile }) {
           setSortOrder={setSortOrder}
           showFilters={showFilters}
           toggleFilters={() => setShowFilters(!showFilters)}
+          filtersCollapsed={filtersCollapsed}
+          toggleCollapsed={() => setFiltersCollapsed(!filtersCollapsed)}
           activeFilters={countActiveFilters(filters)}
           onAdd={() => canAdd && setForm({})}
           username={username}

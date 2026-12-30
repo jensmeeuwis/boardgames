@@ -150,6 +150,22 @@ test("toont bij een groep de spellen van alle leden", async () => {
   expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(2);
 });
 
+test("kan de filters inklappen en houdt gekozen filters", async () => {
+  await start({ friendships: [friend] });
+  await click(/^Categorieën/);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Puzzelen" }));
+  await click("Filters inklappen");
+  const button = screen.getByRole("button", { name: "Filters uitklappen" });
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  expect(button).toHaveTextContent("1");
+  expect(names()).toEqual(["Azul"]);
+  await click("Filters uitklappen");
+  expect(screen.getByRole("button", { name: "Filters inklappen" })).toHaveAttribute(
+    "aria-expanded",
+    "true"
+  );
+});
+
 test("toont na scrollen een knop naar boven", async () => {
   window.scrollTo = jest.fn();
   await start();
