@@ -1,14 +1,19 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { logout } from "../api/auth";
 import {
   addBoardgame,
+  addToCollection,
   deleteBoardgame,
+  migrateCollections,
+  removeFromCollection,
   updateBoardgame,
+  updateKeywords,
 } from "../api/boardgames";
 import { subscribeToFriendships } from "../api/friends";
 import { subscribeToGroups } from "../api/groups";
 import { getAllUsers, setActiveGroup } from "../api/users";
-import useBoardgames, { ALL_OWNERS } from "../hooks/useBoardgames";
+import useBoardgames from "../hooks/useBoardgames";
+import useCollections from "../hooks/useCollections";
 import BoardgameDetail from "./BoardgameDetail";
 import BoardgameForm from "./BoardgameForm";
 import BoardgameList, {
@@ -24,6 +29,7 @@ import {
   EMPTY_FILTERS,
   getFilterOptions,
   getVisibleBoardgames,
+  hasOldKeywords,
 } from "../utils/boardgames";
 
 export default function Home({ profile }) {
@@ -71,17 +77,80 @@ export default function Home({ profile }) {
   const group = groups.find(({ id }) => id === scope);
   const activeScope =
     group || ["mine", "all"].includes(scope) ? scope : "friends";
+  const showAll = activeScope === "all";
   const visibleOwners =
     group?.members ??
-    { mine: [userId], all: [ALL_OWNERS], friends: friendIds }[activeScope];
+    {
+      mine: [userId],
+      friends: friendIds,
+      all: allUsers?.map(({ id }) => id) ?? friendIds,
+    }[activeScope];
 
   // Vrienden blijven geladen, zodat wisselen van weergave geen reads kost
-  const gamesByOwner = useBoardgames([...friendIds, ...visibleOwners]);
+  const ownerIds = [...new Set([...friendIds, ...visibleOwners])];
+  const collections = useCollections(ownerIds);
+
+  // Bestaande spellen worden één keer omgezet naar verzamelingen
+  const [migrationFailed, setMigrationFailed] = useState(false);
+  const needsMigration = collections[userId] === null && !migrationFailed;
+  useEffect(() => {
+    if (!needsMigration) return;
+    migrateCollections(profile).catch((error) => {
+      console.error("Error migrating boardgames: ", error);
+      setMigrationFailed(true);
+    });
+  }, [needsMigration, profile]);
+
+  const collectionsLoaded =
+    friendships !== null &&
+    !needsMigration &&
+    ownerIds.every((id) => id in collections);
+  const gamesById = useBoardgames(
+    collectionsLoaded
+      ? ownerIds.flatMap((id) => Object.keys(collections[id] ?? {}))
+      : null,
+    showAll
+  );
+
+  // Werk verouderde zoekwoorden bij van geladen spellen die je mag bewerken
+  const checkedKeywords = useRef(new Set());
+  useEffect(() => {
+    Object.values(gamesById ?? {}).forEach((game) => {
+      const canEdit = role === "admin" || game.userId === userId;
+      if (!canEdit || checkedKeywords.current.has(game.id)) return;
+      checkedKeywords.current.add(game.id); // probeer het maar één keer
+      if (!hasOldKeywords(game)) return;
+      updateKeywords(game).catch((error) =>
+        console.error("Error updating keywords: ", error)
+      );
+    });
+  }, [gamesById, role, userId]);
+
   const ownersKey = visibleOwners.join(",");
   const boardgames = useMemo(() => {
-    const lists = ownersKey.split(",").map((id) => gamesByOwner[id]);
-    return friendships && lists.every(Boolean) ? lists.flat() : null;
-  }, [friendships, gamesByOwner, ownersKey]);
+    if (!gamesById) return null;
+
+    // Verzamel per spel bij wie het staat
+    const locations = new Map();
+    ownersKey.split(",").forEach((ownerId) =>
+      Object.entries(collections[ownerId] ?? {}).forEach(([id, location]) => {
+        locations.set(id, [...new Set([...(locations.get(id) ?? []), location])]);
+      })
+    );
+    const ids = showAll ? Object.keys(gamesById) : [...locations.keys()];
+    return ids
+      .filter((id) => gamesById[id]) // kan door een admin verwijderd zijn
+      .map((id) => ({
+        ...gamesById[id],
+        locations: locations.get(id) ?? gamesById[id].locations,
+      }));
+  }, [collections, gamesById, ownersKey, showAll]);
+
+  // Pas toevoegen als je eigen verzameling er is, anders wordt die niet omgezet
+  const canAdd = boardgames !== null && Boolean(collections[userId]);
+  const me = { id: userId, name: username };
+  const hasGame = (ownerId, gameId) =>
+    Boolean(collections[ownerId] && gameId in collections[ownerId]);
 
   const scopeOptions = [
     { value: "friends", label: "Mij en mijn vrienden" },
@@ -133,8 +202,8 @@ export default function Home({ profile }) {
     setSelectedId(pool[Math.floor(Math.random() * pool.length)].id);
   };
 
-  // Lees de gebruikers pas als een admin het formulier opent, en maar één keer
-  const needsUsers = role === "admin" && form !== null && !allUsers;
+  // Lees de gebruikers pas als een admin ze nodig heeft, en maar één keer
+  const needsUsers = role === "admin" && (form !== null || showAll) && !allUsers;
   useEffect(() => {
     if (!needsUsers) return;
     getAllUsers()
@@ -146,18 +215,27 @@ export default function Home({ profile }) {
   const selectableUsers =
     role === "admin"
       ? allUsers ?? [
-          { id: userId, name: username },
+          me,
           ...friends.map(({ friendId: id, name }) => ({ id, name })),
         ]
       : undefined;
 
   // De listener werkt de lijst bij, dus opnieuw ophalen is niet nodig
-  const handleSave = async (data) => {
-    if (form.boardgame) {
-      await updateBoardgame(form.boardgame.id, data);
-    } else {
-      await addBoardgame({ userId, ...data });
+  const handleSave = async (data, owner) => {
+    const existing = form.boardgame;
+    if (!existing) {
+      await addBoardgame(data, owner);
+      return;
     }
+    // Een oud spel zonder maker krijgt de eerste eigenaar als maker
+    const maker = !existing.userId && owner ? { userId: owner.id } : {};
+    await updateBoardgame(existing.id, { ...data, ...maker });
+    if (owner) await addToCollection(owner, existing.id);
+  };
+
+  const handleDelete = async (id) => {
+    await deleteBoardgame(id);
+    if (hasGame(userId, id)) await removeFromCollection(userId, id);
   };
 
   return (
@@ -195,8 +273,7 @@ export default function Home({ profile }) {
           showFilters={showFilters}
           toggleFilters={() => setShowFilters(!showFilters)}
           activeFilters={countActiveFilters(filters)}
-          canAdd={role === "editor" || role === "admin"}
-          onAdd={() => setForm({})}
+          onAdd={() => canAdd && setForm({})}
           username={username}
           requestCount={requestCount}
           onProfile={() => setShowProfile(true)}
@@ -204,7 +281,12 @@ export default function Home({ profile }) {
 
         <main className="mx-auto max-w-7xl p-4 sm:p-8">
           <h1 className="sr-only">Bordspellen</h1>
-          {!boardgames ? (
+          {migrationFailed ? (
+            <p role="alert" className="py-16 text-center text-red-300">
+              Je spellen konden niet geladen worden. Ververs de pagina om het
+              opnieuw te proberen.
+            </p>
+          ) : !boardgames ? (
             <BoardgameListSkeleton />
           ) : (
             <>
@@ -264,9 +346,16 @@ export default function Home({ profile }) {
         <BoardgameDetail
           key={selectedBoardgame.id}
           boardgame={selectedBoardgame}
+          isMine={hasGame(userId, selectedBoardgame.id)}
           canEdit={role === "admin" || userId === selectedBoardgame.userId}
           onEdit={() => setForm({ boardgame: selectedBoardgame })}
-          onDelete={({ id }) => deleteBoardgame(id)}
+          onAdd={() => addToCollection(me, selectedBoardgame.id)}
+          onRemove={() => removeFromCollection(userId, selectedBoardgame.id)}
+          onDelete={
+            role === "admin"
+              ? () => handleDelete(selectedBoardgame.id)
+              : undefined
+          }
           onReroll={isRandomPick ? pickRandom : undefined}
           onClose={() => setSelectedId(null)}
         />
@@ -276,7 +365,10 @@ export default function Home({ profile }) {
           boardgame={form.boardgame}
           profile={profile}
           users={selectableUsers}
+          canCreate={role === "editor" || role === "admin"}
+          hasGame={hasGame}
           onSubmit={handleSave}
+          onAddExisting={(gameId, owner) => addToCollection(owner, gameId)}
           onClose={() => setForm(null)}
         />
       )}

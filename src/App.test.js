@@ -6,7 +6,7 @@ import * as friendsApi from "./api/friends";
 import * as groupsApi from "./api/groups";
 import * as imagesApi from "./api/images";
 import * as usersApi from "./api/users";
-import { normalizeBoardgame } from "./utils/boardgames";
+import { createKeywords, normalizeBoardgame } from "./utils/boardgames";
 
 // De tests praten nooit met de echte Firebase
 jest.mock("./api/auth");
@@ -20,7 +20,7 @@ const game = (id, name, userId, extra) =>
   normalizeBoardgame(id, {
     name,
     userId,
-    location: "Jens",
+    keywords: createKeywords(name),
     minPlayers: 2,
     maxPlayers: 4,
     minDuration: 20,
@@ -28,9 +28,9 @@ const game = (id, name, userId, extra) =>
     ...extra,
   });
 const games = {
-  u1: [game("1", "Catan", "u1")],
-  u2: [game("2", "Azul", "u2", { category: ["Puzzelen"] })],
-  u3: [game("3", "Splendor", "u3")],
+  1: game("1", "Catan", "u1"),
+  2: game("2", "Azul", "u2", { category: ["Puzzelen"] }),
+  3: game("3", "Splendor", "u3"),
 };
 const friend = {
   id: "u1_u2",
@@ -49,6 +49,8 @@ const group = {
 
 let setUser;
 let pushFriendships;
+let collections; // wie heeft welk spel
+let pushCollection;
 let active; // eigenaren met een open listener
 
 beforeEach(() => {
@@ -56,13 +58,21 @@ beforeEach(() => {
     this.setAttribute("open", "");
   };
   active = [];
+  collections = { u1: { 1: "Jens" }, u2: { 2: "Sam" }, u3: { 3: "Robin" } };
+  pushCollection = {};
+  boardgamesApi.MAX_IDS = 30;
   authApi.subscribeToAuth.mockImplementation((onChange) => {
     setUser = onChange;
     return () => {};
   });
-  boardgamesApi.subscribeToBoardgames.mockImplementation((owner, onChange) => {
+  boardgamesApi.subscribeToBoardgames.mockImplementation((ids, onChange) => {
+    onChange(ids ? ids.map((id) => games[id]) : Object.values(games));
+    return () => {};
+  });
+  boardgamesApi.subscribeToCollection.mockImplementation((owner, onChange) => {
     active.push(owner);
-    onChange(owner ? games[owner] : Object.values(games).flat());
+    pushCollection[owner] = onChange;
+    onChange(collections[owner]);
     return () => {
       active = active.filter((id) => id !== owner);
     };
@@ -136,7 +146,8 @@ test("toont bij een groep de spellen van alle leden", async () => {
   expect(names()).toEqual(["Azul", "Catan", "Splendor"]);
   await choose("Spellen van", "Alleen mij");
   expect(names()).toEqual(["Catan"]);
-  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(3);
+  // Eén keer voor je vrienden samen, en één keer voor het nieuwe groepslid
+  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(2);
 });
 
 test("alleen een admin kan alle spellen kiezen", async () => {
@@ -206,23 +217,110 @@ test("zoekt, filtert en verwijdert zonder extra reads", async () => {
   expect(names()).toEqual(["Catan"]);
   await click(/Catan/);
   await click("Verwijder");
-  expect(boardgamesApi.deleteBoardgame).not.toHaveBeenCalled();
+  expect(boardgamesApi.removeFromCollection).not.toHaveBeenCalled();
   await click("Ja, verwijder");
-  expect(boardgamesApi.deleteBoardgame).toHaveBeenCalledWith("1");
-  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(2);
+  // Het spel zelf blijft bestaan voor anderen
+  expect(boardgamesApi.removeFromCollection).toHaveBeenCalledWith("u1", "1");
+  expect(boardgamesApi.deleteBoardgame).not.toHaveBeenCalled();
+  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(1);
   expect(usersApi.getProfile).toHaveBeenCalledTimes(1);
 });
 
-test("een viewer kan niets toevoegen of andermans spel aanpassen", async () => {
+test("toont een gedeeld spel één keer, met alle eigenaren", async () => {
+  collections.u2 = { 1: "Sam", 2: "Sam" };
   await start({ friendships: [friend] });
-  expect(screen.queryByRole("button", { name: "Nieuw bordspel" })).toBeNull();
+  expect(names()).toEqual(["Azul", "Catan"]);
+  await click(/Catan/);
+  expect(screen.getAllByText("Jens, Sam").length).toBeGreaterThan(0);
+
+  // Haal je het zelf weg, dan houdt je vriend het
+  await act(async () => pushCollection.u1({}));
+  expect(screen.getByRole("button", { name: "Ik heb deze ook" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Verwijder" })).toBeNull();
+  await click("Ik heb deze ook");
+  expect(boardgamesApi.addToCollection).toHaveBeenCalledWith(
+    { id: "u1", name: "Jens" },
+    "1"
+  );
+  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(1);
+});
+
+test("zet oude spellen één keer om", async () => {
+  collections.u1 = null;
+  boardgamesApi.migrateCollections.mockResolvedValue();
+  await start();
+  expect(boardgamesApi.migrateCollections).toHaveBeenCalledTimes(1);
+  expect(boardgamesApi.subscribeToBoardgames).not.toHaveBeenCalled();
+  await click("Bordspel toevoegen");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await act(async () => pushCollection.u1({ 1: "Jens" }));
+  expect(names()).toEqual(["Catan"]);
+  expect(boardgamesApi.migrateCollections).toHaveBeenCalledTimes(1);
+});
+
+test("werkt oude zoekwoorden bij van spellen die je mag bewerken", async () => {
+  boardgamesApi.updateKeywords.mockResolvedValue();
+  const old = { 1: { ...games[1], keywords: ["ca"] }, 2: { ...games[2], keywords: ["az"] } };
+  boardgamesApi.subscribeToBoardgames.mockImplementation((ids, onChange) => {
+    onChange(ids.map((id) => old[id]));
+    return () => {};
+  });
+  await start({ friendships: [friend] });
+  expect(boardgamesApi.updateKeywords.mock.calls).toEqual([[old[1]]]);
+});
+
+test("meldt het als omzetten mislukt", async () => {
+  collections.u1 = null;
+  boardgamesApi.migrateCollections.mockRejectedValue(new Error("nee"));
+  await start();
+  expect(screen.getByRole("alert")).toHaveTextContent("Ververs");
+});
+
+test("een viewer kan een bestaand spel van een vreemde toevoegen", async () => {
+  boardgamesApi.searchBoardgames.mockResolvedValue([games[1], games[3]]);
+  await start();
+  await click("Bordspel toevoegen");
+  expect(screen.queryByText("Maak bordspel aan")).toBeNull();
+  await change(screen.getByLabelText("Zoek op naam"), "sp");
+  await change(screen.getByLabelText("Zoek op naam"), "splendor");
+  await screen.findByText("Bestaat al. Is dit jouw spel? Voeg het dan toe.");
+  // Zoekt pas als je klaar bent met typen
+  expect(boardgamesApi.searchBoardgames.mock.calls).toEqual([["splendor"]]);
+  expect(screen.queryByRole("button", { name: "Voeg Catan toe" })).toBeNull();
+  await click("Voeg Splendor toe");
+  expect(boardgamesApi.addToCollection).toHaveBeenCalledWith(
+    { id: "u1", name: "Jens" },
+    "3"
+  );
+  expect(boardgamesApi.addBoardgame).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("een admin ziet alle spellen met hun locatie", async () => {
+  usersApi.getAllUsers.mockResolvedValue([
+    { id: "u1", name: "Jens" },
+    { id: "u3", name: "Robin" },
+  ]);
+  await start({ role: "admin" });
+  await choose("Spellen van", "Iedereen (admin)");
+  expect(names()).toEqual(["Azul", "Catan", "Splendor"]);
+  await click(/Splendor/);
+  expect(screen.getAllByText("Robin").length).toBeGreaterThan(0);
+  await click("Verwijder voor iedereen");
+  await click("Ja, verwijder");
+  expect(boardgamesApi.deleteBoardgame).toHaveBeenCalledWith("3");
+  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(2);
+});
+
+test("een viewer kan andermans spel niet aanpassen", async () => {
+  await start({ friendships: [friend] });
   await click(/Azul/);
   expect(screen.queryByRole("button", { name: "Bewerk" })).toBeNull();
 });
 
 test("een editor kan een spel zonder foto toevoegen", async () => {
   await start({ role: "editor" });
-  await click("Nieuw bordspel");
+  await click("Bordspel toevoegen");
   const fill = (label, value) =>
     change(screen.getByLabelText(label, { selector: "[id^=game-]" }), value);
   await fill("Naam", "Splendor");
@@ -240,8 +338,9 @@ test("een editor kan een spel zonder foto toevoegen", async () => {
 
   await fill("Min. spelers", "2");
   await click("Maak bordspel aan");
-  const saved = boardgamesApi.addBoardgame.mock.calls[0][0];
-  expect(saved).toMatchObject({ name: "Splendor", location: "Jens", userId: "u1" });
+  const [saved, owner] = boardgamesApi.addBoardgame.mock.calls[0];
+  expect(saved.name).toBe("Splendor");
+  expect(owner).toEqual({ id: "u1", name: "Jens" });
   // De locatie is geen invoerveld en alleen een admin leest alle gebruikers
   expect(document.querySelector("#game-location")).toBeNull();
   expect(usersApi.getAllUsers).not.toHaveBeenCalled();
@@ -250,7 +349,7 @@ test("een editor kan een spel zonder foto toevoegen", async () => {
   expect(saved.category).toEqual(["Bluf", "Geluk", "Kennis"]);
 });
 
-test("een admin kan een foto en locatie wijzigen", async () => {
+test("een admin kan een foto wijzigen en een spel bij iemand toevoegen", async () => {
   usersApi.getAllUsers.mockResolvedValue([
     { id: "u1", name: "Jens" },
     { id: "u3", name: "Robin" },
@@ -271,15 +370,20 @@ test("een admin kan een foto en locatie wijzigen", async () => {
 
   imagesApi.imageToDataUrl.mockResolvedValueOnce("data:image/jpeg;base64,abc");
   await chooseImage();
-  expect(screen.getByRole("button", { name: "Locatie Jens" })).toBeVisible();
-  await choose("Locatie", "Robin");
+  await choose("Ook toevoegen bij", "Robin");
   await click("Opslaan");
   expect(boardgamesApi.updateBoardgame).toHaveBeenCalledWith(
     "1",
     expect.objectContaining({
       imageUrl: "data:image/jpeg;base64,abc",
-      userId: "u3",
-      location: "Robin",
     })
+  );
+  // De maker blijft dezelfde
+  expect(boardgamesApi.updateBoardgame.mock.calls[0][1]).not.toHaveProperty(
+    "userId"
+  );
+  expect(boardgamesApi.addToCollection).toHaveBeenCalledWith(
+    { id: "u3", name: "Robin" },
+    "1"
   );
 });

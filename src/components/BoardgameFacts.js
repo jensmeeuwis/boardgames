@@ -7,7 +7,11 @@ import {
 } from "react-icons/io5";
 import { formatRange } from "../utils/boardgames";
 
-export default function BoardgameFacts({ boardgame, className = "" }) {
+export default function BoardgameFacts({
+  boardgame,
+  className = "",
+  wrap, // toon lange teksten helemaal in plaats van afgekort
+}) {
   const { minPlayers, maxPlayers, minDuration, maxDuration } = boardgame;
 
   const facts = [
@@ -26,7 +30,7 @@ export default function BoardgameFacts({ boardgame, className = "" }) {
       icon: IoGameControllerOutline,
       value: boardgame.gamemode,
     },
-    { label: "Locatie", icon: IoHomeOutline, value: boardgame.location },
+    { label: "Locatie", icon: IoHomeOutline, value: boardgame.locations.join(", ") },
   ].filter(({ value }) => value);
 
   return (
@@ -37,7 +41,12 @@ export default function BoardgameFacts({ boardgame, className = "" }) {
             <Icon aria-hidden="true" className="h-5 w-5 text-[#9dbaf0]" />
             <span className="sr-only">{label}</span>
           </dt>
-          <dd className="truncate text-gray-200">{value}</dd>
+          <dd
+            title={value}
+            className={`text-gray-200 ${wrap ? "min-w-0 break-words" : "truncate"}`}
+          >
+            {value}
+          </dd>
         </div>
       ))}
     </dl>

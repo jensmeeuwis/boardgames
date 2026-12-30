@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import Modal from "./Modal";
+import ExistingGames from "./ExistingGames";
 import Field from "./Field";
 import Chips from "./Chips";
 import Select from "./Select";
@@ -18,8 +19,11 @@ const numberFields = [
 export default function BoardgameForm({
   boardgame,
   profile,
-  users, // alleen voor een admin: iedereen die je als locatie kunt kiezen
+  users, // alleen voor een admin: iedereen bij wie je een spel kunt zetten
+  canCreate, // zonder dit recht kun je alleen een bestaand spel toevoegen
+  hasGame, // (eigenaar, spel) => heeft die het spel al
   onSubmit,
+  onAddExisting,
   onClose,
 }) {
   const [values, setValues] = useState({
@@ -31,19 +35,24 @@ export default function BoardgameForm({
     minDuration: boardgame?.minDuration || "",
     maxDuration: boardgame?.maxDuration || "",
   });
-  // Leeg = de locatie van een bestaand spel blijft zoals hij is
+  // Bij wie het spel komt te staan; leeg = niemand erbij
   const [ownerId, setOwnerId] = useState(boardgame ? "" : profile.id);
   const [imageUrl, setImageUrl] = useState(null); // alleen bij een nieuwe foto
   const [loadingImage, setLoadingImage] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const currentLocation = boardgame?.location || profile.username;
-  // De gebruiker die bij de huidige locatie van een bestaand spel hoort
-  const currentOwner = users?.find(
-    ({ id, name }) => id === boardgame?.userId && name === currentLocation
+  const me = { id: profile.id, name: profile.username };
+  const owner = (users ?? [me]).find(({ id }) => id === ownerId);
+  // Bij bewerken kan een admin het spel ook bij iemand anders zetten
+  const newOwners = users?.filter(
+    ({ id }) => !boardgame || !hasGame(id, boardgame.id)
   );
-  const title = boardgame ? "Bordspel bewerken" : "Nieuw bordspel";
+  const title = boardgame
+    ? "Bordspel bewerken"
+    : canCreate
+    ? "Nieuw bordspel"
+    : "Bordspel toevoegen";
 
   const setValue = (key, value) =>
     setValues((current) => ({ ...current, [key]: value }));
@@ -67,24 +76,30 @@ export default function BoardgameForm({
     }
   };
 
+  const save = async (action) => {
+    setError("");
+    setSaving(true);
+    try {
+      await action();
+      onClose();
+    } catch (error) {
+      console.error("Error saving boardgame: ", error);
+      setError("Opslaan is niet gelukt. Probeer het opnieuw.");
+      setSaving(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!boardgame && !canCreate) return;
 
     const data = {
       ...values,
       name: values.name.trim(),
-      location: currentLocation,
     };
     numberFields.forEach(({ key }) => {
       data[key] = Number(data[key]);
     });
-
-    // Het spel hoort bij de gekozen gebruiker, zodat diens vrienden het zien
-    const owner = users?.find(({ id }) => id === ownerId);
-    if (owner) {
-      data.userId = owner.id;
-      data.location = owner.name;
-    }
 
     if (!data.name) {
       setError("Vul een naam in.");
@@ -99,16 +114,9 @@ export default function BoardgameForm({
       return;
     }
 
-    setError("");
-    setSaving(true);
-    try {
-      await onSubmit(imageUrl ? { ...data, imageUrl } : data);
-      onClose();
-    } catch (error) {
-      console.error("Error saving boardgame: ", error);
-      setError("Opslaan is niet gelukt. Probeer het opnieuw.");
-      setSaving(false);
-    }
+    await save(() =>
+      onSubmit(imageUrl ? { ...data, imageUrl } : data, owner)
+    );
   };
 
   return (
@@ -119,7 +127,7 @@ export default function BoardgameForm({
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
             id="game-name"
-            label="Naam"
+            label={boardgame || canCreate ? "Naam" : "Zoek op naam"}
             value={values.name}
             onChange={(e) => setValue("name", e.target.value)}
             required
@@ -127,77 +135,93 @@ export default function BoardgameForm({
           {users ? (
             <Select
               id="game-location"
-              label="Locatie"
+              label={boardgame ? "Ook toevoegen bij" : "Locatie"}
               options={[
-                ...(boardgame && !currentOwner
-                  ? [{ value: "", label: currentLocation }]
-                  : []),
-                ...users.map(({ id, name }) => ({ value: id, label: name })),
+                ...(boardgame ? [{ value: "", label: "Niemand" }] : []),
+                ...newOwners.map(({ id, name }) => ({ value: id, label: name })),
               ]}
-              value={ownerId || currentOwner?.id || ""}
+              value={ownerId}
               onChange={setOwnerId}
             />
           ) : (
             <div>
               <p className="mb-2 text-sm font-medium">Locatie</p>
               <p className="truncate rounded-lg border border-border px-4 py-3 text-white">
-                {currentLocation}
+                {boardgame ? boardgame.locations.join(", ") : me.name}
               </p>
             </div>
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-5">
-          {numberFields.map(({ key, label, min }) => (
-            <Field
-              key={key}
-              id={`game-${key}`}
-              label={label}
-              type="number"
-              inputMode="numeric"
-              min={min}
-              value={values[key]}
-              onChange={(e) => setValue(key, e.target.value)}
-              required
-            />
-          ))}
-        </div>
-
-        <Select
-          id="game-gamemode"
-          label="Spelmodus"
-          options={[...new Set([...GAMEMODES, values.gamemode])].map(
-            (gamemode) => ({ value: gamemode, label: gamemode })
-          )}
-          value={values.gamemode}
-          onChange={(gamemode) => setValue("gamemode", gamemode)}
-        />
-
-        <Chips
-          label={`Categorieën (${values.category.length} van max. ${MAX_CATEGORIES})`}
-          max={MAX_CATEGORIES}
-          options={[...new Set([...CATEGORIES, ...values.category])]}
-          selected={values.category}
-          onChange={(category) => setValue("category", category)}
-        />
-
-        <div className="flex items-end gap-4">
-          <BoardgameImage
-            src={imageUrl ?? boardgame?.imageUrl}
-            alt="Voorbeeld van de foto"
-            className="h-24 w-24 shrink-0 rounded-lg"
+        {!boardgame && (
+          <ExistingGames
+            name={values.name}
+            hasGame={(gameId) => hasGame(ownerId, gameId)}
+            onAdd={(gameId) => save(() => onAddExisting(gameId, owner ?? me))}
+            disabled={saving}
+            emptyText={
+              canCreate
+                ? undefined
+                : "Dit spel bestaat nog niet. Alleen een editor kan een nieuw spel aanmaken."
+            }
           />
-          <div className="min-w-0 flex-1">
-            <Field
-              id="game-image"
-              label="Foto (optioneel)"
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              disabled={loadingImage}
+        )}
+
+        {(boardgame || canCreate) && (
+          <>
+            <div className="grid grid-cols-2 gap-5">
+              {numberFields.map(({ key, label, min }) => (
+                <Field
+                  key={key}
+                  id={`game-${key}`}
+                  label={label}
+                  type="number"
+                  inputMode="numeric"
+                  min={min}
+                  value={values[key]}
+                  onChange={(e) => setValue(key, e.target.value)}
+                  required
+                />
+              ))}
+            </div>
+
+            <Select
+              id="game-gamemode"
+              label="Spelmodus"
+              options={[...new Set([...GAMEMODES, values.gamemode])].map(
+                (gamemode) => ({ value: gamemode, label: gamemode })
+              )}
+              value={values.gamemode}
+              onChange={(gamemode) => setValue("gamemode", gamemode)}
             />
-          </div>
-        </div>
+
+            <Chips
+              label={`Categorieën (${values.category.length} van max. ${MAX_CATEGORIES})`}
+              max={MAX_CATEGORIES}
+              options={[...new Set([...CATEGORIES, ...values.category])]}
+              selected={values.category}
+              onChange={(category) => setValue("category", category)}
+            />
+
+            <div className="flex items-end gap-4">
+              <BoardgameImage
+                src={imageUrl ?? boardgame?.imageUrl}
+                alt="Voorbeeld van de foto"
+                className="h-24 w-24 shrink-0 rounded-lg"
+              />
+              <div className="min-w-0 flex-1">
+                <Field
+                  id="game-image"
+                  label="Foto (optioneel)"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  disabled={loadingImage}
+                />
+              </div>
+            </div>
+          </>
+        )}
 
         {error && (
           <p role="alert" className="text-sm text-red-300">
@@ -205,13 +229,15 @@ export default function BoardgameForm({
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={saving || loadingImage}
-          className="w-full rounded-lg bg-[#355EA9] px-5 py-3 text-lg font-medium transition hover:bg-[#4270c4] disabled:opacity-60"
-        >
-          {saving ? "Opslaan..." : boardgame ? "Opslaan" : "Maak bordspel aan"}
-        </button>
+        {(boardgame || canCreate) && (
+          <button
+            type="submit"
+            disabled={saving || loadingImage}
+            className="w-full rounded-lg bg-[#355EA9] px-5 py-3 text-lg font-medium transition hover:bg-[#4270c4] disabled:opacity-60"
+          >
+            {saving ? "Opslaan..." : boardgame ? "Opslaan" : "Maak bordspel aan"}
+          </button>
+        )}
       </form>
     </Modal>
   );

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { IoDice, IoPencil, IoTrashOutline } from "react-icons/io5";
+import { IoAdd, IoDice, IoPencil, IoTrashOutline } from "react-icons/io5";
 import Modal from "./Modal";
 import BoardgameImage from "./BoardgameImage";
 import BoardgameFacts from "./BoardgameFacts";
@@ -10,26 +10,29 @@ const buttonClass =
 
 export default function BoardgameDetail({
   boardgame,
+  isMine,
   canEdit,
   onEdit,
-  onDelete,
+  onAdd,
+  onRemove,
+  onDelete, // alleen voor een admin: verwijdert het spel bij iedereen
   onReroll,
   onClose,
 }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [confirming, setConfirming] = useState(null); // "remove" of "delete"
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const handleDelete = async () => {
-    setDeleting(true);
+  const run = async (action) => {
+    setBusy(true);
     setError("");
     try {
-      await onDelete(boardgame);
+      await action();
       onClose();
     } catch (error) {
-      console.error("Error deleting boardgame: ", error);
-      setError("Verwijderen is niet gelukt. Probeer het opnieuw.");
-      setDeleting(false);
+      console.error("Error updating boardgame: ", error);
+      setError("Dat is niet gelukt. Probeer het opnieuw.");
+      setBusy(false);
     }
   };
 
@@ -42,7 +45,7 @@ export default function BoardgameDetail({
       />
       <div className="flex flex-col gap-5 p-6 sm:p-8">
         <h2 className="text-3xl font-semibold">{boardgame.name}</h2>
-        <BoardgameFacts boardgame={boardgame} className="text-base" />
+        <BoardgameFacts boardgame={boardgame} className="text-base" wrap />
         <CategoryTags categories={boardgame.category} />
 
         {error && (
@@ -51,23 +54,25 @@ export default function BoardgameDetail({
           </p>
         )}
 
-        {confirmDelete ? (
+        {confirming ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="w-full">
-              Weet je zeker dat je {boardgame.name} wilt verwijderen?
+              {confirming === "remove"
+                ? `${boardgame.name} uit jouw spellen halen? Anderen die dit spel hebben, houden het gewoon.`
+                : `${boardgame.name} voor iedereen verwijderen? Het verdwijnt ook bij anderen die dit spel hebben.`}
             </p>
             <button
               type="button"
-              onClick={handleDelete}
-              disabled={deleting}
+              onClick={() => run(confirming === "remove" ? onRemove : onDelete)}
+              disabled={busy}
               className="rounded-lg bg-red-700 px-4 py-2.5 transition hover:bg-red-600 disabled:opacity-60"
             >
-              {deleting ? "Verwijderen..." : "Ja, verwijder"}
+              {busy ? "Verwijderen..." : "Ja, verwijder"}
             </button>
             <button
               type="button"
-              onClick={() => setConfirmDelete(false)}
-              disabled={deleting}
+              onClick={() => setConfirming(null)}
+              disabled={busy}
               className={buttonClass}
             >
               Annuleren
@@ -84,19 +89,38 @@ export default function BoardgameDetail({
                 <IoDice aria-hidden="true" /> Gooi opnieuw
               </button>
             )}
+            {!isMine && (
+              <button
+                type="button"
+                onClick={() => run(onAdd)}
+                disabled={busy}
+                className={buttonClass}
+              >
+                <IoAdd aria-hidden="true" className="text-xl" /> Ik heb deze ook
+              </button>
+            )}
             {canEdit && (
-              <>
-                <button type="button" onClick={onEdit} className={buttonClass}>
-                  <IoPencil aria-hidden="true" /> Bewerk
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className={buttonClass}
-                >
-                  <IoTrashOutline aria-hidden="true" /> Verwijder
-                </button>
-              </>
+              <button type="button" onClick={onEdit} className={buttonClass}>
+                <IoPencil aria-hidden="true" /> Bewerk
+              </button>
+            )}
+            {isMine && (
+              <button
+                type="button"
+                onClick={() => setConfirming("remove")}
+                className={buttonClass}
+              >
+                <IoTrashOutline aria-hidden="true" /> Verwijder
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => setConfirming("delete")}
+                className={buttonClass}
+              >
+                <IoTrashOutline aria-hidden="true" /> Verwijder voor iedereen
+              </button>
             )}
           </div>
         )}

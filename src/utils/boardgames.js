@@ -48,7 +48,7 @@ export const normalizeBoardgame = (id, data) => ({
   ...data,
   id,
   name: String(data.name ?? ""),
-  location: data.location ?? "",
+  locations: data.location ? [data.location] : [],
   gamemode: data.gamemode ?? "",
   category: toList(data.category),
   minPlayers: Number(data.minPlayers) || 0,
@@ -56,6 +56,38 @@ export const normalizeBoardgame = (id, data) => ({
   minDuration: Number(data.minDuration) || 0,
   maxDuration: Number(data.maxDuration) || 0,
 });
+
+// Langere stukken bewaren we niet, dat houdt de lijst met zoekwoorden klein
+export const MAX_KEYWORD = 8;
+const MAX_KEYWORDS = 500; // staat ook in firestore.rules
+
+// "Coöperatief spel!" wordt ["cooperatief", "spel"]
+export const splitWords = (text) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+// Firestore kan niet op een deel van een woord zoeken, dus bewaren we elk stuk:
+// "afrika" is ook te vinden met "afr", "rik" en "frika"
+export const createKeywords = (name) => {
+  const keywords = new Set();
+  splitWords(name).forEach((word) => {
+    for (let start = 0; start < word.length; start++) {
+      const longest = Math.min(MAX_KEYWORD, word.length - start);
+      for (let length = 1; length <= longest; length++) {
+        keywords.add(word.slice(start, start + length));
+      }
+    }
+  });
+  return [...keywords].slice(0, MAX_KEYWORDS);
+};
+
+// Is het spel opgeslagen met een oudere versie van createKeywords?
+export const hasOldKeywords = ({ name, keywords }) =>
+  String(createKeywords(name)) !== String(keywords);
 
 const matchesAny = (selected, values) =>
   selected.length === 0 || selected.some((item) => values.includes(item));
@@ -77,7 +109,7 @@ export const getVisibleBoardgames = (
             Number(players) <= game.maxPlayers)) &&
         (minDuration === "" || game.minDuration >= Number(minDuration)) &&
         (maxDuration === "" || game.maxDuration <= Number(maxDuration)) &&
-        matchesAny(filters.locations, [game.location]) &&
+        matchesAny(filters.locations, game.locations) &&
         matchesAny(filters.gamemodes, [game.gamemode]) &&
         matchesAny(filters.categories, game.category)
     )
@@ -91,7 +123,7 @@ export const getFilterOptions = (boardgames) => {
     );
 
   return {
-    locations: unique(boardgames.map((game) => game.location)),
+    locations: unique(boardgames.flatMap((game) => game.locations)),
     gamemodes: unique(boardgames.map((game) => game.gamemode)),
     categories: unique(boardgames.flatMap((game) => game.category)),
   };

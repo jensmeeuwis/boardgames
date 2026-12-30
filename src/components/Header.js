@@ -17,7 +17,6 @@ export default function Header({
   showFilters,
   toggleFilters,
   activeFilters,
-  canAdd,
   onAdd,
   username,
   requestCount,
@@ -72,17 +71,15 @@ export default function Header({
         >
           {ascending ? <BsSortAlphaDown /> : <BsSortAlphaUp />}
         </button>
-        {canAdd && (
-          <button
-            type="button"
-            onClick={onAdd}
-            aria-label="Nieuw bordspel"
-            title="Nieuw bordspel"
-            className={`${iconButtonClass} bg-[#355EA9] hover:bg-[#4270c4]`}
-          >
-            <IoAdd />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onAdd}
+          aria-label="Bordspel toevoegen"
+          title="Bordspel toevoegen"
+          className={`${iconButtonClass} bg-[#355EA9] hover:bg-[#4270c4]`}
+        >
+          <IoAdd />
+        </button>
         <button
           type="button"
           onClick={onProfile}

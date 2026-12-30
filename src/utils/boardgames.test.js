@@ -1,8 +1,10 @@
 import {
+  createKeywords,
   EMPTY_FILTERS,
   formatRange,
   getVisibleBoardgames,
   normalizeBoardgame,
+  splitWords,
 } from "./boardgames";
 
 const games = [
@@ -50,6 +52,19 @@ test("filtert op spelers, tijd en keuzes", () => {
   expect(visible({ minDuration: "60" })).toEqual(["Catan"]);
   expect(visible({ locations: ["Sam"] })).toEqual(["Azul"]);
   expect(visible({ categories: ["Strategie"] })).toEqual(["Catan"]);
+});
+
+test("maakt een naam vindbaar op elk stuk van een woord", () => {
+  const keywords = createKeywords("7 Wonders: Café");
+  ["7", "wo", "wonders", "onder", "cafe"].forEach((word) =>
+    expect(keywords).toContain(word)
+  );
+  expect(createKeywords("Afrika")).toContain("rik");
+  expect(createKeywords("Onafscheidelijken")).toContain("scheidel");
+  // Lange namen blijven binnen de grens van de database
+  const long = Array.from({ length: 200 }, (_, i) => ((i * i) % 36).toString(36));
+  expect(createKeywords(long.join("")).length).toBeLessThanOrEqual(500);
+  expect(splitWords(" CAFÉ  won")).toEqual(["cafe", "won"]);
 });
 
 test("toont een bereik", () => {
