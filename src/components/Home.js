@@ -11,7 +11,7 @@ import {
 } from "../api/boardgames";
 import { subscribeToFriendships } from "../api/friends";
 import { subscribeToGroups } from "../api/groups";
-import { getAllUsers, setActiveGroup } from "../api/users";
+import { getAllUsers, setActiveGroup, setFavorite } from "../api/users";
 import useBoardgames from "../hooks/useBoardgames";
 import useCollections from "../hooks/useCollections";
 import BoardgameDetail from "./BoardgameDetail";
@@ -59,6 +59,29 @@ export default function Home({ profile }) {
   const [allUsers, setAllUsers] = useState(null); // alleen voor een admin
 
   const { id: userId, username, role } = profile;
+
+  const [favorites, setFavorites] = useState(profile.favorites ?? []);
+  const [favoriteError, setFavoriteError] = useState("");
+
+  // Kleur het sterretje meteen, en draai dat terug als opslaan mislukt
+  const toggleFavorite = async (gameId) => {
+    const isFavorite = !favorites.includes(gameId);
+    const show = (visible) =>
+      setFavorites((current) => {
+        const others = current.filter((id) => id !== gameId);
+        return visible ? [...others, gameId] : others;
+      });
+
+    setFavoriteError("");
+    show(isFavorite);
+    try {
+      await setFavorite(userId, gameId, isFavorite);
+    } catch (error) {
+      console.error("Error saving favorite: ", error);
+      show(!isFavorite);
+      setFavoriteError("Je favoriet is niet opgeslagen. Probeer het opnieuw.");
+    }
+  };
 
   useEffect(
     () =>
@@ -191,8 +214,13 @@ export default function Home({ profile }) {
   );
   const visibleBoardgames = useMemo(
     () =>
-      getVisibleBoardgames(boardgames ?? [], { filters, search, sortOrder }),
-    [boardgames, filters, search, sortOrder]
+      getVisibleBoardgames(boardgames ?? [], {
+        filters,
+        search,
+        sortOrder,
+        favorites,
+      }),
+    [boardgames, filters, search, sortOrder, favorites]
   );
   const selectedBoardgame = boardgames?.find(({ id }) => id === selectedId);
 
@@ -325,9 +353,16 @@ export default function Home({ profile }) {
                   Deze groep kon niet geladen worden. Probeer het opnieuw.
                 </p>
               )}
+              {favoriteError && (
+                <p role="alert" className="mb-5 text-red-300">
+                  {favoriteError}
+                </p>
+              )}
               {visibleBoardgames.length > 0 ? (
                 <BoardgameList
                   boardgames={visibleBoardgames}
+                  favorites={favorites}
+                  onToggleFavorite={toggleFavorite}
                   onSelect={selectBoardgame}
                 />
               ) : (
@@ -362,6 +397,9 @@ export default function Home({ profile }) {
           key={selectedBoardgame.id}
           boardgame={selectedBoardgame}
           isMine={hasGame(userId, selectedBoardgame.id)}
+          isFavorite={favorites.includes(selectedBoardgame.id)}
+          favoriteError={favoriteError}
+          onToggleFavorite={() => toggleFavorite(selectedBoardgame.id)}
           canEdit={role === "admin" || userId === selectedBoardgame.userId}
           onEdit={() => setForm({ boardgame: selectedBoardgame })}
           onAdd={() => addToCollection(me, selectedBoardgame.id)}

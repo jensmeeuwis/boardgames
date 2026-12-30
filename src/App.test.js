@@ -166,6 +166,30 @@ test("kan de filters inklappen en houdt gekozen filters", async () => {
   );
 });
 
+test("bewaart favorieten en filtert erop", async () => {
+  usersApi.setFavorite.mockResolvedValue();
+  await start({ friendships: [friend] });
+  const star = () => screen.getByRole("button", { name: "Favoriet: Azul" });
+  expect(star()).toHaveAttribute("aria-pressed", "false");
+  await click("Favoriet: Azul");
+  expect(usersApi.setFavorite).toHaveBeenCalledWith("u1", "2", true);
+  expect(star()).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  await click("Alleen favorieten");
+  expect(names()).toEqual(["Azul"]);
+  await click("Wis filters");
+  expect(names()).toEqual(["Azul", "Catan"]);
+
+  // Lukt het opslaan niet, dan gaat het sterretje terug
+  usersApi.setFavorite.mockRejectedValueOnce(new Error("nee"));
+  await click("Favoriet: Azul");
+  expect(usersApi.setFavorite).toHaveBeenLastCalledWith("u1", "2", false);
+  expect(star()).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("alert")).toHaveTextContent("niet opgeslagen");
+  expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(1);
+});
+
 test("toont na scrollen een knop naar boven", async () => {
   window.scrollTo = jest.fn();
   await start();
@@ -244,7 +268,7 @@ test("zoekt, filtert en verwijdert zonder extra reads", async () => {
   await click("Wis filters");
   await change(screen.getByRole("searchbox"), "cat");
   expect(names()).toEqual(["Catan"]);
-  await click(/Catan/);
+  await click(/^Catan/);
   await click("Verwijder");
   expect(boardgamesApi.removeFromCollection).not.toHaveBeenCalled();
   await click("Ja, verwijder");
@@ -259,7 +283,7 @@ test("toont een gedeeld spel één keer, met alle eigenaren", async () => {
   collections.u2 = { 1: "Sam", 2: "Sam" };
   await start({ friendships: [friend] });
   expect(names()).toEqual(["Azul", "Catan"]);
-  await click(/Catan/);
+  await click(/^Catan/);
   expect(screen.getAllByText("Jens, Sam").length).toBeGreaterThan(0);
 
   // Haal je het zelf weg, dan houdt je vriend het
@@ -333,7 +357,7 @@ test("een admin ziet alle spellen met hun locatie", async () => {
   await start({ role: "admin" });
   await choose("Spellen van", "Iedereen (admin)");
   expect(names()).toEqual(["Azul", "Catan", "Splendor"]);
-  await click(/Splendor/);
+  await click(/^Splendor/);
   expect(screen.getAllByText("Robin").length).toBeGreaterThan(0);
   await click("Verwijder voor iedereen");
   await click("Ja, verwijder");
@@ -343,7 +367,7 @@ test("een admin ziet alle spellen met hun locatie", async () => {
 
 test("een viewer kan andermans spel niet aanpassen", async () => {
   await start({ friendships: [friend] });
-  await click(/Azul/);
+  await click(/^Azul/);
   expect(screen.queryByRole("button", { name: "Bewerk" })).toBeNull();
 });
 
@@ -385,7 +409,7 @@ test("een admin kan een foto wijzigen en een spel bij iemand toevoegen", async (
     { id: "u2", name: "Sam" },
   ]);
   await start({ role: "admin", friendships: [friend] });
-  await click(/Catan/);
+  await click(/^Catan/);
   await click("Bewerk");
   const chooseImage = () =>
     act(async () =>

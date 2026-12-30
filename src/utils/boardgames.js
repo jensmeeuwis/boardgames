@@ -28,6 +28,7 @@ export const CATEGORIES = [
 export const MAX_CATEGORIES = 3;
 
 export const EMPTY_FILTERS = {
+  favorites: false,
   players: "",
   minDuration: "",
   maxDuration: "",
@@ -94,7 +95,7 @@ const matchesAny = (selected, values) =>
 
 export const getVisibleBoardgames = (
   boardgames,
-  { filters, search, sortOrder }
+  { filters, search, sortOrder, favorites = [] }
 ) => {
   const query = search.trim().toLowerCase();
   const { players, minDuration, maxDuration } = filters;
@@ -104,6 +105,7 @@ export const getVisibleBoardgames = (
     .filter(
       (game) =>
         game.name.toLowerCase().includes(query) &&
+        (!filters.favorites || favorites.includes(game.id)) &&
         (players === "" ||
           (game.minPlayers <= Number(players) &&
             Number(players) <= game.maxPlayers)) &&
@@ -130,7 +132,8 @@ export const getFilterOptions = (boardgames) => {
 };
 
 export const countActiveFilters = (filters) =>
-  Object.values(filters).filter((value) => value.length > 0).length;
+  Object.values(filters).filter((value) => value === true || value.length > 0)
+    .length;
 
 export const formatRange = (min, max) =>
   min === max || !max ? `${min}` : `${min}–${max}`;

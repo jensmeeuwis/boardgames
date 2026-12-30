@@ -5,6 +5,7 @@ import {
   IoHomeOutline,
   IoPeopleOutline,
   IoPricetagsOutline,
+  IoStarOutline,
   IoTimeOutline,
 } from "react-icons/io5";
 import { inputClass } from "./Field";
@@ -89,6 +90,16 @@ export default function Filters({
             />
           </FilterRow>
         )}
+
+        <FilterRow icon={IoStarOutline} label="Favorieten">
+          <Chips
+            label="Favorieten"
+            hideLabel
+            options={["Alleen favorieten"]}
+            selected={filters.favorites ? ["Alleen favorieten"] : []}
+            onChange={(selected) => setFilter("favorites", selected.length > 0)}
+          />
+        </FilterRow>
 
         {countActiveFilters(filters) > 0 && (
           <button

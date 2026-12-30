@@ -4,6 +4,7 @@ import Modal from "./Modal";
 import BoardgameImage from "./BoardgameImage";
 import BoardgameFacts from "./BoardgameFacts";
 import CategoryTags from "./CategoryTags";
+import FavoriteButton from "./FavoriteButton";
 
 const buttonClass =
   "flex items-center justify-center gap-2 rounded-lg border border-border bg-button px-4 py-2.5 transition hover:bg-border disabled:opacity-60";
@@ -11,6 +12,9 @@ const buttonClass =
 export default function BoardgameDetail({
   boardgame,
   isMine,
+  isFavorite,
+  favoriteError,
+  onToggleFavorite,
   canEdit,
   onEdit,
   onAdd,
@@ -44,13 +48,22 @@ export default function BoardgameDetail({
         className="h-72 w-full sm:h-96"
       />
       <div className="flex flex-col gap-5 p-6 sm:p-8">
-        <h2 className="text-3xl font-semibold">{boardgame.name}</h2>
+        <div className="flex items-start justify-between gap-4">
+          <h2 className="min-w-0 break-words text-3xl font-semibold">
+            {boardgame.name}
+          </h2>
+          <FavoriteButton
+            name={boardgame.name}
+            isFavorite={isFavorite}
+            onToggle={onToggleFavorite}
+          />
+        </div>
         <BoardgameFacts boardgame={boardgame} className="text-base" wrap />
         <CategoryTags categories={boardgame.category} />
 
-        {error && (
+        {(error || favoriteError) && (
           <p role="alert" className="text-sm text-red-300">
-            {error}
+            {error || favoriteError}
           </p>
         )}
 

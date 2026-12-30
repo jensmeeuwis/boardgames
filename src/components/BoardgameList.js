@@ -2,6 +2,7 @@ import React from "react";
 import BoardgameImage from "./BoardgameImage";
 import BoardgameFacts from "./BoardgameFacts";
 import CategoryTags from "./CategoryTags";
+import FavoriteButton from "./FavoriteButton";
 
 const gridClass =
   "grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
@@ -19,15 +20,20 @@ export function BoardgameListSkeleton() {
   );
 }
 
-export default function BoardgameList({ boardgames, onSelect }) {
+export default function BoardgameList({
+  boardgames,
+  favorites,
+  onToggleFavorite,
+  onSelect,
+}) {
   return (
     <ul className={gridClass}>
       {boardgames.map((boardgame) => (
-        <li key={boardgame.id} className="card-in">
+        <li key={boardgame.id} className="card-in group relative">
           <button
             type="button"
             onClick={() => onSelect(boardgame.id)}
-            className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-button text-left shadow-lg shadow-black/30 outline-none transition duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50 focus-visible:ring-2 focus-visible:ring-white motion-reduce:transform-none"
+            className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-button text-left shadow-lg shadow-black/30 outline-none transition duration-300 group-hover:-translate-y-1 group-hover:shadow-2xl group-hover:shadow-black/50 focus-visible:ring-2 focus-visible:ring-white motion-reduce:transform-none"
           >
             <BoardgameImage
               src={boardgame.imageUrl}
@@ -42,6 +48,12 @@ export default function BoardgameList({ boardgames, onSelect }) {
               <BoardgameFacts boardgame={boardgame} className="mt-auto pt-2" />
             </div>
           </button>
+          <FavoriteButton
+            name={boardgame.name}
+            isFavorite={favorites.includes(boardgame.id)}
+            onToggle={() => onToggleFavorite(boardgame.id)}
+            className="absolute right-3 top-3 shadow-lg shadow-black/40 duration-300 group-hover:-translate-y-1 motion-reduce:transform-none"
+          />
         </li>
       ))}
     </ul>

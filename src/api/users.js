@@ -1,5 +1,7 @@
 import { db } from "../config/firebase";
 import {
+  arrayRemove,
+  arrayUnion,
   collection,
   doc,
   getDoc,
@@ -61,6 +63,12 @@ export const getAllUsers = async () => {
     .map((user) => ({ id: user.id, name: user.data().username }))
     .sort((a, b) => a.name.localeCompare(b.name, "nl"));
 };
+
+// Favorieten staan in je eigen profiel, dus alleen jij ziet ze
+export const setFavorite = (userId, gameId, isFavorite) =>
+  updateDoc(doc(db, "Users", userId), {
+    favorites: isFavorite ? arrayUnion(gameId) : arrayRemove(gameId),
+  });
 
 // De beveiligingsregels geven toegang tot de spellen van je gekozen groep
 export const setActiveGroup = (userId, groupId) =>

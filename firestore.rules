@@ -53,8 +53,10 @@ service cloud.firestore {
         && request.resource.data.activeGroup == ''
         && (request.resource.data.role == 'viewer' || hasLegacyRole());
       allow update: if signedIn() && me() == userId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeGroup'])
-        && request.resource.data.activeGroup is string;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeGroup', 'favorites'])
+        && request.resource.data.activeGroup is string
+        && request.resource.data.get('favorites', []) is list
+        && request.resource.data.get('favorites', []).size() <= 2000;
     }
 
     // Wie de code kent mag de naam zien; de codes zijn niet op te vragen als lijst
