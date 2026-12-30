@@ -23,6 +23,7 @@ import Filters from "./Filters";
 import Header from "./Header";
 import Logo from "./Logo";
 import ProfileModal from "./ProfileModal";
+import ScrollToTop from "./ScrollToTop";
 import Select from "./Select";
 import {
   countActiveFilters,
@@ -348,6 +349,7 @@ export default function Home({ profile }) {
             </>
           )}
         </main>
+        <ScrollToTop />
       </div>
 
       {selectedBoardgame && !form && (

@@ -150,6 +150,19 @@ test("toont bij een groep de spellen van alle leden", async () => {
   expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(2);
 });
 
+test("toont na scrollen een knop naar boven", async () => {
+  window.scrollTo = jest.fn();
+  await start();
+  expect(screen.queryByRole("button", { name: "Naar boven" })).toBeNull();
+  window.scrollY = 900;
+  await act(async () => fireEvent.scroll(window));
+  await click("Naar boven");
+  expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+  window.scrollY = 0;
+  await act(async () => fireEvent.scroll(window));
+  expect(screen.queryByRole("button", { name: "Naar boven" })).toBeNull();
+});
+
 test("alleen een admin kan alle spellen kiezen", async () => {
   await start({ role: "editor" });
   await click(/^Spellen van/);
