@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { login, register } from "../api/auth";
+import { login, register, sendPasswordReset } from "../api/auth";
 import { motion, AnimatePresence, MotionConfig } from "motion/react";
 import Dice from "./Dice";
 import Field from "./Field";
@@ -27,6 +27,8 @@ export default function Auth({ onRegister }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showLogin, setShowLogin] = useState(true);
+  const [resetting, setResetting] = useState(false); // wachtwoord vergeten
+  const [resetSentTo, setResetSentTo] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -41,14 +43,22 @@ export default function Auth({ onRegister }) {
     }
   };
 
+  const handleReset = async () => {
+    setResetSentTo("");
+    await sendPasswordReset(email);
+    setResetSentTo(email);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault(); // Voorkomt standaard pagina-refresh
     setError("");
     setLoading(true);
     try {
-      await (showLogin ? login(email, password) : handleRegister());
+      if (resetting) await handleReset();
+      else if (showLogin) await login(email, password);
+      else await handleRegister();
     } catch (error) {
-      console.error("Error signing in or up: ", error);
+      console.error("Error submitting auth form: ", error);
       setError(getErrorMessage(error));
     } finally {
       setLoading(false);
@@ -57,8 +67,29 @@ export default function Auth({ onRegister }) {
 
   const toggleForm = () => {
     setShowLogin(!showLogin);
+    setResetting(false);
+    setResetSentTo("");
     setError("");
   };
+
+  const toggleReset = () => {
+    setResetting(!resetting);
+    setResetSentTo("");
+    setError("");
+  };
+
+  const title = resetting
+    ? "Wachtwoord vergeten"
+    : showLogin
+      ? "Inloggen"
+      : "Registreren";
+  const submitLabel = resetting
+    ? resetSentTo
+      ? "Stuur opnieuw"
+      : "Stuur resetlink"
+    : showLogin
+      ? "Login"
+      : "Registreer";
 
   return (
     <MotionConfig reducedMotion="user">
@@ -77,7 +108,7 @@ export default function Auth({ onRegister }) {
           <div className="grid min-h-[600px] lg:grid-cols-2">
             <AnimatePresence mode="wait" initial={false}>
               <motion.form
-                key={showLogin ? "login" : "register"}
+                key={title}
                 onSubmit={handleSubmit}
                 className={`flex flex-col justify-center gap-5 p-8 sm:p-12 lg:px-16 ${
                   showLogin ? "lg:col-start-1" : "lg:col-start-2"
@@ -87,9 +118,14 @@ export default function Auth({ onRegister }) {
                 exit={{ opacity: 0, transition: { duration: 0.15 } }}
                 transition={{ duration: 0.4, ease: "easeOut" }}
               >
-                <h2 className="mb-2 text-3xl font-semibold">
-                  {showLogin ? "Inloggen" : "Registreren"}
-                </h2>
+                <h2 className="mb-2 text-3xl font-semibold">{title}</h2>
+
+                {resetting && (
+                  <p className="-mt-4 text-gray-300">
+                    Vul je emailadres in. Je krijgt een link waarmee je een
+                    nieuw wachtwoord kiest.
+                  </p>
+                )}
 
                 {!showLogin && (
                   <Field
@@ -114,16 +150,37 @@ export default function Auth({ onRegister }) {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
-                <Field
-                  id="password"
-                  label="Wachtwoord"
-                  type="password"
-                  placeholder="Wachtwoord"
-                  autoComplete={showLogin ? "current-password" : "new-password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
+                {!resetting && (
+                  <Field
+                    id="password"
+                    label="Wachtwoord"
+                    type="password"
+                    placeholder="Wachtwoord"
+                    autoComplete={
+                      showLogin ? "current-password" : "new-password"
+                    }
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                )}
+                {showLogin && !resetting && (
+                  <button
+                    type="button"
+                    onClick={toggleReset}
+                    disabled={loading}
+                    className="-my-2 self-end py-1 text-sm text-gray-300 underline underline-offset-4 transition hover:text-white"
+                  >
+                    Wachtwoord vergeten?
+                  </button>
+                )}
+
+                {resetSentTo && (
+                  <p role="status" className="break-words text-sm">
+                    Als er een account is met {resetSentTo}, dan is de mail
+                    onderweg. Kijk ook in je spam.
+                  </p>
+                )}
 
                 {error && (
                   <p role="alert" className="text-sm text-red-300">
@@ -136,8 +193,19 @@ export default function Auth({ onRegister }) {
                   disabled={loading}
                   className="mt-2 w-full rounded-lg bg-[#355EA9] px-5 py-3 text-lg font-medium transition duration-200 hover:bg-[#4270c4] active:scale-[0.98] disabled:opacity-60"
                 >
-                  {loading ? "Even geduld..." : showLogin ? "Login" : "Registreer"}
+                  {loading ? "Even geduld..." : submitLabel}
                 </button>
+
+                {resetting && (
+                  <button
+                    type="button"
+                    onClick={toggleReset}
+                    disabled={loading}
+                    className="self-center p-2 text-sm font-semibold underline underline-offset-4"
+                  >
+                    Terug naar inloggen
+                  </button>
+                )}
 
                 {/* Op kleine schermen is er geen paneel, dus wisselen kan hier */}
                 <p className="text-center text-sm text-gray-300 lg:hidden">

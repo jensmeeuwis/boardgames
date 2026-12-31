@@ -453,6 +453,40 @@ test("een admin ziet alle spellen met hun locatie", async () => {
   expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(2);
 });
 
+test("stuurt een mail als je je wachtwoord vergeten bent", async () => {
+  render(<App />);
+  await act(async () => setUser(null));
+  await change(screen.getByLabelText("Email"), "jens@voorbeeld.nl");
+  await click("Wachtwoord vergeten?");
+  // Het emailadres blijft staan
+  expect(await screen.findByText(/^Vul je emailadres in/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Email")).toHaveValue("jens@voorbeeld.nl");
+  expect(screen.queryByLabelText("Wachtwoord")).toBeNull();
+
+  jest.spyOn(console, "error").mockImplementationOnce(() => {});
+  authApi.sendPasswordReset.mockRejectedValueOnce({
+    code: "auth/too-many-requests",
+  });
+  await click("Stuur resetlink");
+  expect(screen.getByRole("alert")).toHaveTextContent("Te veel pogingen");
+  expect(screen.queryByRole("status")).toBeNull();
+
+  authApi.sendPasswordReset.mockResolvedValueOnce();
+  await click("Stuur resetlink");
+  expect(authApi.sendPasswordReset).toHaveBeenLastCalledWith(
+    "jens@voorbeeld.nl"
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("jens@voorbeeld.nl");
+  expect(authApi.login).not.toHaveBeenCalled();
+
+  // Ga je registreren, dan verdwijnt de melding
+  await act(async () =>
+    fireEvent.click(screen.getAllByRole("button", { name: "Registreer" })[0])
+  );
+  expect(await screen.findByLabelText("Naam")).toBeInTheDocument();
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
 test("een admin past rollen aan in het adminpaneel", async () => {
   usersApi.getAllUsers.mockResolvedValue([
     { id: "u1", name: "Jens", role: "admin", friendCode: "ABCDEFGH" },
