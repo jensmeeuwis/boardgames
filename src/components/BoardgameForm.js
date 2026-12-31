@@ -4,8 +4,7 @@ import ExistingGames from "./ExistingGames";
 import Field from "./Field";
 import Chips from "./Chips";
 import Select from "./Select";
-import BoardgameImage from "./BoardgameImage";
-import { imageToDataUrl } from "../api/images";
+import ImagePicker from "./ImagePicker";
 import { CATEGORIES, GAMEMODES, MAX_CATEGORIES } from "../utils/boardgames";
 
 const numberFields = [
@@ -62,25 +61,6 @@ export default function BoardgameForm({
   const setValue = (key, value) =>
     setValues((current) => ({ ...current, [key]: value }));
 
-  const handleImageChange = async (e) => {
-    const input = e.target;
-    const file = input.files[0];
-    setImageUrl(null);
-    setError("");
-    if (!file) return;
-
-    setLoadingImage(true);
-    try {
-      setImageUrl(await imageToDataUrl(file));
-    } catch (error) {
-      console.error("Error reading image: ", error);
-      input.value = "";
-      setError("Deze foto kan niet gelezen worden. Kies een JPG of PNG.");
-    } finally {
-      setLoadingImage(false);
-    }
-  };
-
   const save = async (action) => {
     setError("");
     setSaving(true);
@@ -121,6 +101,11 @@ export default function BoardgameForm({
 
     if (!boardgame && !data.gamemode) {
       setError("Kies een spelmodus.");
+      return;
+    }
+    // Een ouder spel zonder foto kun je nog wel bewerken
+    if (!boardgame && !imageUrl) {
+      setError("Voeg een foto toe.");
       return;
     }
 
@@ -219,23 +204,13 @@ export default function BoardgameForm({
               onChange={(category) => setValue("category", category)}
             />
 
-            <div className="flex items-end gap-4">
-              <BoardgameImage
-                src={imageUrl ?? boardgame?.imageUrl}
-                alt="Voorbeeld van de foto"
-                className="h-24 w-24 shrink-0 rounded-lg"
-              />
-              <div className="min-w-0 flex-1">
-                <Field
-                  id="game-image"
-                  label="Foto (optioneel)"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  disabled={loadingImage}
-                />
-              </div>
-            </div>
+            <ImagePicker
+              src={imageUrl ?? boardgame?.imageUrl}
+              onChange={setImageUrl}
+              onError={setError}
+              loading={loadingImage}
+              setLoading={setLoadingImage}
+            />
           </>
         )}
 

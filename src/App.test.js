@@ -694,7 +694,7 @@ test("een viewer kan andermans spel niet aanpassen", async () => {
   expect(screen.queryByRole("button", { name: "Bewerk" })).toBeNull();
 });
 
-test("een editor kan een spel zonder foto toevoegen", async () => {
+test("een editor kan een spel alleen met foto toevoegen", async () => {
   await start({ role: "editor" });
   await click("Bordspel toevoegen");
   const fill = (label, value) =>
@@ -719,6 +719,15 @@ test("een editor kan een spel zonder foto toevoegen", async () => {
   expect(boardgamesApi.addBoardgame).not.toHaveBeenCalled();
   await choose("Spelmodus", "PvP");
   await click("Maak bordspel aan");
+  expect(screen.getByRole("alert")).toHaveTextContent("Voeg een foto toe.");
+  expect(boardgamesApi.addBoardgame).not.toHaveBeenCalled();
+  imagesApi.imageToDataUrl.mockResolvedValueOnce("data:image/jpeg;base64,abc");
+  await act(async () =>
+    fireEvent.change(screen.getByLabelText("Foto uploaden"), {
+      target: { files: [new File(["x"], "foto.jpg")] },
+    })
+  );
+  await click("Maak bordspel aan");
   const [saved, owner] = boardgamesApi.addBoardgame.mock.calls[0];
   expect(saved.name).toBe("Splendor");
   expect(saved.gamemode).toBe("PvP");
@@ -727,7 +736,7 @@ test("een editor kan een spel zonder foto toevoegen", async () => {
   expect(document.querySelector("#game-location")).toBeNull();
   expect(usersApi.getAllUsers).not.toHaveBeenCalled();
   expect(Object.values(saved)).not.toContain(undefined);
-  expect(saved).not.toHaveProperty("imageUrl");
+  expect(saved.imageUrl).toBe("data:image/jpeg;base64,abc");
   expect(saved.category).toEqual(["Bluf", "Geluk", "Kennis"]);
 });
 
@@ -742,7 +751,7 @@ test("een admin kan een foto wijzigen en een spel bij iemand toevoegen", async (
   await click("Bewerk");
   const chooseImage = () =>
     act(async () =>
-      fireEvent.change(screen.getByLabelText("Foto (optioneel)"), {
+      fireEvent.change(screen.getByLabelText("Foto uploaden"), {
         target: { files: [new File(["x"], "foto.jpg")] },
       })
     );
@@ -768,4 +777,35 @@ test("een admin kan een foto wijzigen en een spel bij iemand toevoegen", async (
     { id: "u3", name: "Robin" },
     "1"
   );
+});
+
+test("houdt de gekozen foto als de camera niet mag", async () => {
+  await start({ role: "editor" });
+  await click("Bordspel toevoegen");
+  const preview = () => screen.queryByAltText("Voorbeeld van de foto");
+  imagesApi.imageToDataUrl.mockResolvedValueOnce("data:image/jpeg;base64,g");
+  await act(async () =>
+    fireEvent.change(screen.getByLabelText("Foto uploaden"), {
+      target: { files: [new File(["x"], "foto.jpg")] },
+    })
+  );
+  expect(preview()).toHaveAttribute("src", "data:image/jpeg;base64,g");
+
+  // Mag de camera niet, dan blijft de gekozen foto staan
+  const stop = jest.fn();
+  const getUserMedia = jest
+    .fn()
+    .mockRejectedValueOnce(new Error("nee"))
+    .mockResolvedValueOnce({ getTracks: () => [{ stop }] });
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia },
+  });
+  await click("Maak een foto");
+  expect(screen.getByRole("alert")).toHaveTextContent("De camera kan niet");
+  expect(preview()).toHaveAttribute("src", "data:image/jpeg;base64,g");
+  await click("Maak een foto");
+  expect(screen.getByRole("button", { name: "Camera starten..." })).toBeDisabled();
+  await click("Annuleren");
+  expect(stop).toHaveBeenCalledTimes(1); // de camera gaat echt uit
 });
