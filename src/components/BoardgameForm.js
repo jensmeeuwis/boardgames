@@ -33,7 +33,7 @@ export default function BoardgameForm({
 }) {
   const [values, setValues] = useState({
     name: boardgame?.name ?? "",
-    gamemode: boardgame?.gamemode || GAMEMODES[0],
+    gamemode: boardgame?.gamemode ?? "",
     category: boardgame?.category ?? [],
     minPlayers: boardgame?.minPlayers || "",
     maxPlayers: boardgame?.maxPlayers || "",
@@ -119,6 +119,11 @@ export default function BoardgameForm({
       return;
     }
 
+    if (!boardgame && !data.gamemode) {
+      setError("Kies een spelmodus.");
+      return;
+    }
+
     await save(() =>
       onSubmit(imageUrl ? { ...data, imageUrl } : data, owner)
     );
@@ -198,9 +203,10 @@ export default function BoardgameForm({
             <Select
               id="game-gamemode"
               label="Spelmodus"
-              options={[...new Set([...GAMEMODES, values.gamemode])].map(
-                (gamemode) => ({ value: gamemode, label: gamemode })
-              )}
+              placeholder="Kies een spelmodus"
+              options={[...new Set([...GAMEMODES, values.gamemode])]
+                .filter(Boolean)
+                .map((gamemode) => ({ value: gamemode, label: gamemode }))}
               value={values.gamemode}
               onChange={(gamemode) => setValue("gamemode", gamemode)}
             />

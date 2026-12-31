@@ -676,9 +676,15 @@ test("een editor kan een spel zonder foto toevoegen", async () => {
   await click("Kennis");
 
   await fill("Min. spelers", "2");
+  // De spelmodus begint leeg, en zonder keuze wordt er niets opgeslagen
+  await click("Maak bordspel aan");
+  expect(screen.getByRole("alert")).toHaveTextContent("Kies een spelmodus.");
+  expect(boardgamesApi.addBoardgame).not.toHaveBeenCalled();
+  await choose("Spelmodus", "PvP");
   await click("Maak bordspel aan");
   const [saved, owner] = boardgamesApi.addBoardgame.mock.calls[0];
   expect(saved.name).toBe("Splendor");
+  expect(saved.gamemode).toBe("PvP");
   expect(owner).toEqual({ id: "u1", name: "Jens" });
   // De locatie is geen invoerveld en alleen een admin leest alle gebruikers
   expect(document.querySelector("#game-location")).toBeNull();
