@@ -465,7 +465,7 @@ test("vraagt bij registreren het wachtwoord twee keer", async () => {
   await change(screen.getByLabelText("Email"), "jens@voorbeeld.nl");
   await change(screen.getByLabelText("Wachtwoord"), "geheim1");
   const repeat = screen.getByLabelText("Herhaal wachtwoord");
-  await change(repeat, "geheim2");
+  await change(repeat, "geheim1");
   // Elk oogje toont alleen het eigen veld
   expect(repeat).toHaveAttribute("type", "password");
   await act(async () =>
@@ -482,13 +482,19 @@ test("vraagt bij registreren het wachtwoord twee keer", async () => {
 
   const submit = () => act(async () => fireEvent.submit(repeat.form));
   await submit();
+  expect(screen.getByRole("alert")).toHaveTextContent("alle eisen");
+  expect(screen.getByText("Zwak")).toBeVisible();
+
+  await change(screen.getByLabelText("Wachtwoord"), "Geheim1!");
+  expect(screen.getByText("Goed")).toBeVisible();
+  await submit();
   expect(screen.getByRole("alert")).toHaveTextContent("niet hetzelfde");
   expect(authApi.register).not.toHaveBeenCalled();
 
-  await change(repeat, "geheim1");
+  await change(repeat, "Geheim1!");
   await submit();
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(authApi.register).toHaveBeenCalledWith("jens@voorbeeld.nl", "geheim1");
+  expect(authApi.register).toHaveBeenCalledWith("jens@voorbeeld.nl", "Geheim1!");
 });
 
 test("stuurt een mail als je je wachtwoord vergeten bent", async () => {

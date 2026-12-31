@@ -5,6 +5,8 @@ import Dice from "./Dice";
 import Field from "./Field";
 import Logo from "./Logo";
 import PasswordField from "./PasswordField";
+import PasswordStrength from "./PasswordStrength";
+import { isValidPassword } from "../utils/password";
 
 const slide = { type: "spring", duration: 0.9, bounce: 0.15 };
 
@@ -15,7 +17,9 @@ const errorMessages = {
   "auth/wrong-password": "Email of wachtwoord klopt niet.",
   "auth/invalid-email": "Dit is geen geldig emailadres.",
   "auth/email-already-in-use": "Er bestaat al een account met dit emailadres.",
-  "auth/weak-password": "Kies een wachtwoord van minimaal 6 tekens.",
+  "auth/weak-password": "Kies een sterker wachtwoord.",
+  "auth/password-does-not-meet-requirements":
+    "Je wachtwoord voldoet nog niet aan alle eisen.",
   "auth/too-many-requests": "Te veel pogingen. Probeer het later opnieuw.",
   "auth/network-request-failed": "Geen verbinding. Controleer je internet.",
 };
@@ -54,6 +58,10 @@ export default function Auth({ onRegister }) {
   const handleSubmit = async (e) => {
     e.preventDefault(); // Voorkomt standaard pagina-refresh
     setError("");
+    if (!showLogin && !isValidPassword(password)) {
+      setError("Je wachtwoord voldoet nog niet aan alle eisen.");
+      return;
+    }
     if (!showLogin && password !== repeatedPassword) {
       setError("De wachtwoorden zijn niet hetzelfde.");
       return;
@@ -165,10 +173,14 @@ export default function Auth({ onRegister }) {
                     autoComplete={
                       showLogin ? "current-password" : "new-password"
                     }
+                    aria-describedby={showLogin ? undefined : "password-rules"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                   />
+                )}
+                {!showLogin && (
+                  <PasswordStrength id="password-rules" password={password} />
                 )}
                 {!showLogin && (
                   <PasswordField
