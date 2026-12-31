@@ -4,6 +4,7 @@ import { motion, AnimatePresence, MotionConfig } from "motion/react";
 import Dice from "./Dice";
 import Field from "./Field";
 import Logo from "./Logo";
+import PasswordField from "./PasswordField";
 
 const slide = { type: "spring", duration: 0.9, bounce: 0.15 };
 
@@ -157,10 +158,9 @@ export default function Auth({ onRegister }) {
                   required
                 />
                 {!resetting && (
-                  <Field
+                  <PasswordField
                     id="password"
                     label="Wachtwoord"
-                    type="password"
                     placeholder="Wachtwoord"
                     autoComplete={
                       showLogin ? "current-password" : "new-password"
@@ -171,10 +171,9 @@ export default function Auth({ onRegister }) {
                   />
                 )}
                 {!showLogin && (
-                  <Field
+                  <PasswordField
                     id="repeat-password"
                     label="Herhaal wachtwoord"
-                    type="password"
                     placeholder="Herhaal wachtwoord"
                     autoComplete="new-password"
                     value={repeatedPassword}

@@ -466,6 +466,20 @@ test("vraagt bij registreren het wachtwoord twee keer", async () => {
   await change(screen.getByLabelText("Wachtwoord"), "geheim1");
   const repeat = screen.getByLabelText("Herhaal wachtwoord");
   await change(repeat, "geheim2");
+  // Elk oogje toont alleen het eigen veld
+  expect(repeat).toHaveAttribute("type", "password");
+  await act(async () =>
+    fireEvent.click(screen.getAllByRole("button", { name: "Toon wachtwoord" })[1])
+  );
+  expect(repeat).toHaveAttribute("type", "text");
+  expect(screen.getByLabelText("Wachtwoord")).toHaveAttribute(
+    "type",
+    "password"
+  );
+  await click("Verberg wachtwoord");
+  expect(repeat).toHaveAttribute("type", "password");
+  expect(authApi.register).not.toHaveBeenCalled();
+
   const submit = () => act(async () => fireEvent.submit(repeat.form));
   await submit();
   expect(screen.getByRole("alert")).toHaveTextContent("niet hetzelfde");
