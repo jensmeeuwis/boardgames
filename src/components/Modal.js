@@ -2,7 +2,13 @@ import React, { useEffect, useRef } from "react";
 import { IoClose } from "react-icons/io5";
 
 // <dialog> regelt zelf focus, Escape en het blokkeren van de achtergrond
-export default function Modal({ title, onClose, closeOnBackdrop, children }) {
+export default function Modal({
+  title,
+  onClose,
+  closeOnBackdrop,
+  wide,
+  children,
+}) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -17,7 +23,9 @@ export default function Modal({ title, onClose, closeOnBackdrop, children }) {
       onClick={(e) => {
         if (closeOnBackdrop && e.target === dialogRef.current) onClose();
       }}
-      className="modal m-auto max-h-[92dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl bg-[#1E203C] p-0 text-white shadow-2xl shadow-black/60"
+      className={`modal m-auto max-h-[92dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl bg-[#1E203C] p-0 text-white shadow-2xl shadow-black/60 ${
+        wide ? "max-w-2xl md:max-w-4xl" : "max-w-2xl"
+      }`}
     >
       <div className="relative">
         <button
