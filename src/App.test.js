@@ -6,7 +6,7 @@ import * as friendsApi from "./api/friends";
 import * as groupsApi from "./api/groups";
 import * as imagesApi from "./api/images";
 import * as usersApi from "./api/users";
-import { createKeywords, normalizeBoardgame } from "./utils/boardgames";
+import { normalizeBoardgame } from "./utils/boardgames";
 
 // De tests praten nooit met de echte Firebase
 jest.mock("./api/auth");
@@ -20,7 +20,6 @@ const game = (id, name, userId, extra) =>
   normalizeBoardgame(id, {
     name,
     userId,
-    keywords: createKeywords(name),
     minPlayers: 2,
     maxPlayers: 4,
     minDuration: 20,
@@ -52,6 +51,8 @@ let pushFriendships;
 let collections; // wie heeft welk spel
 let wishlists;
 let pushCollection;
+let pushCatalog;
+let stopCatalog;
 let active; // eigenaren met een open listener
 
 beforeEach(() => {
@@ -63,6 +64,12 @@ beforeEach(() => {
   wishlists = {};
   pushCollection = {};
   boardgamesApi.MAX_IDS = 30;
+  stopCatalog = jest.fn();
+  boardgamesApi.subscribeToCatalog.mockImplementation((onChange) => {
+    pushCatalog = onChange;
+    onChange([games[1], games[3]]);
+    return stopCatalog;
+  });
   authApi.subscribeToAuth.mockImplementation((onChange) => {
     setUser = onChange;
     return () => {};
@@ -382,15 +389,15 @@ test("herstelt je spellen alleen als je verzameling bij het openen leeg is", asy
   expect(boardgamesApi.restoreCollection).toHaveBeenCalledTimes(1);
 });
 
-test("werkt oude zoekwoorden bij van spellen die je mag bewerken", async () => {
-  boardgamesApi.updateKeywords.mockResolvedValue();
+test("ruimt oude zoekwoorden op bij spellen die je mag bewerken", async () => {
+  boardgamesApi.removeKeywords.mockResolvedValue();
   const old = { 1: { ...games[1], keywords: ["ca"] }, 2: { ...games[2], keywords: ["az"] } };
   boardgamesApi.subscribeToBoardgames.mockImplementation((ids, onChange) => {
     onChange(ids.map((id) => old[id]));
     return () => {};
   });
   await start({ friendships: [friend] });
-  expect(boardgamesApi.updateKeywords.mock.calls).toEqual([[old[1]]]);
+  expect(boardgamesApi.removeKeywords.mock.calls).toEqual([["1"]]);
 });
 
 test("meldt het als omzetten mislukt", async () => {
@@ -401,15 +408,25 @@ test("meldt het als omzetten mislukt", async () => {
 });
 
 test("een viewer kan een bestaand spel van een vreemde toevoegen", async () => {
-  boardgamesApi.searchBoardgames.mockResolvedValue([games[1], games[3]]);
   await start();
   await click("Bordspel toevoegen");
   expect(screen.queryByText("Maak bordspel aan")).toBeNull();
-  await change(screen.getByLabelText("Zoek op naam"), "sp");
-  await change(screen.getByLabelText("Zoek op naam"), "splendor");
-  await screen.findByText("Bestaat al. Voeg het toe aan je spellen, of zet het op je wishlist.");
-  // Zoekt pas als je klaar bent met typen
-  expect(boardgamesApi.searchBoardgames.mock.calls).toEqual([["splendor"]]);
+  // Leest de spellen pas vanaf 3 tekens
+  await change(screen.getByLabelText("Zoek op naam"), "ca ");
+  expect(boardgamesApi.subscribeToCatalog).not.toHaveBeenCalled();
+  expect(screen.queryByText("Staat er al in")).toBeNull();
+  await change(screen.getByLabelText("Zoek op naam"), "cat");
+  expect(screen.getByText("Staat er al in")).toBeVisible();
+  await change(screen.getByLabelText("Zoek op naam"), "xyz");
+  expect(screen.getByText(/^Dit spel bestaat nog niet/)).toBeVisible();
+  // Een spel dat iemand anders nu toevoegt, zie je meteen
+  await act(async () => pushCatalog([games[1], games[3], game("9", "Xyz", "u9")]));
+  expect(screen.getByRole("button", { name: "Voeg Xyz toe" })).toBeVisible();
+  expect(boardgamesApi.subscribeToCatalog).toHaveBeenCalledTimes(1);
+  await click("Sluiten");
+  expect(stopCatalog).toHaveBeenCalledTimes(1);
+  await click("Bordspel toevoegen");
+  await change(screen.getByLabelText("Zoek op naam"), "LEND");
   expect(screen.queryByRole("button", { name: "Voeg Catan toe" })).toBeNull();
   await click("Voeg Splendor toe");
   expect(boardgamesApi.addToCollection).toHaveBeenCalledWith(

@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from "react";
-import { searchBoardgames } from "../api/boardgames";
-import { formatRange } from "../utils/boardgames";
+import React, { useEffect, useRef, useState } from "react";
+import { formatRange, searchByName } from "../utils/boardgames";
 import BoardgameImage from "./BoardgameImage";
 import SmallButton from "./SmallButton";
 import WishlistButton from "./WishlistButton";
 
-const MIN_LENGTH = 3;
-const DELAY = 500; // wacht tot je klaar bent met typen, dat scheelt reads
+const MIN_LENGTH = 3; // zoek pas vanaf zoveel tekens
 
 // Zoekt of een spel al bestaat, zodat je jezelf daaraan kunt toevoegen
 export default function ExistingGames({
   name,
+  games, // alle spellen, null = nog niet geladen
+  subscribeToGames, // ontbreekt als games al uit zichzelf bijgewerkt blijft
   hasGame,
   onAdd,
   isMine, // (spel-id) => heb je het spel zelf
@@ -19,37 +19,35 @@ export default function ExistingGames({
   disabled,
   emptyText,
 }) {
-  const [results, setResults] = useState(null); // null = nog niet gezocht
   const [error, setError] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const subscribe = useRef(subscribeToGames);
+  subscribe.current = subscribeToGames;
+
   const text = name.trim();
-
+  const canSearch = text.length >= MIN_LENGTH;
+  const needsGames = canSearch && !games;
   useEffect(() => {
-    setError(false);
-    if (text.length < MIN_LENGTH) {
-      setResults(null);
-      return;
-    }
+    if (canSearch) setSearching(true);
+  }, [canSearch]);
 
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      try {
-        const games = await searchBoardgames(text);
-        if (!cancelled) setResults(games);
-      } catch (error) {
-        console.error("Error searching boardgames: ", error);
-        if (!cancelled) setError(true);
-      }
-    }, DELAY);
+  // Vanaf je eerste zoekopdracht tot je het venster sluit
+  useEffect(() => {
+    if (!searching) return;
+    return subscribe.current?.((error) => {
+      console.error("Error getting boardgames: ", error);
+      setError(true);
+    });
+  }, [searching]);
 
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [text]);
+  const results = canSearch && games ? searchByName(games, text) : null;
 
   return (
     <div aria-live="polite" className="empty:hidden">
-      {error && (
+      {needsGames && !error && (
+        <p className="text-sm text-gray-300">Spellen laden...</p>
+      )}
+      {needsGames && error && (
         <p className="text-sm text-red-300">
           Zoeken naar bestaande spellen is niet gelukt.
         </p>

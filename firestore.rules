@@ -130,16 +130,12 @@ service cloud.firestore {
       function validGame() {
         return request.resource.data.name is string
           && request.resource.data.name.size() > 0
-          && request.resource.data.name.size() <= 200
-          && request.resource.data.get('keywords', []).size() <= 500;
+          && request.resource.data.name.size() <= 200;
       }
 
       // Iedereen kan opzoeken of een spel al bestaat, maar niet wie het heeft:
       // dat staat in Collections
-      allow get: if signedIn();
-      allow list: if signedIn() && request.query.limit <= 30;
-      allow list: if signedIn() && resource.data.userId == me();
-      allow list: if isAdmin();
+      allow read: if signedIn();
       allow create: if signedIn()
         && validGame()
         && !('location' in request.resource.data)

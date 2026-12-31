@@ -58,12 +58,8 @@ export const normalizeBoardgame = (id, data) => ({
   maxDuration: Number(data.maxDuration) || 0,
 });
 
-// Langere stukken bewaren we niet, dat houdt de lijst met zoekwoorden klein
-export const MAX_KEYWORD = 8;
-const MAX_KEYWORDS = 500; // staat ook in firestore.rules
-
 // "Coöperatief spel!" wordt ["cooperatief", "spel"]
-export const splitWords = (text) =>
+const splitWords = (text) =>
   text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -71,24 +67,19 @@ export const splitWords = (text) =>
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
-// Firestore kan niet op een deel van een woord zoeken, dus bewaren we elk stuk:
-// "afrika" is ook te vinden met "afr", "rik" en "frika"
-export const createKeywords = (name) => {
-  const keywords = new Set();
-  splitWords(name).forEach((word) => {
-    for (let start = 0; start < word.length; start++) {
-      const longest = Math.min(MAX_KEYWORD, word.length - start);
-      for (let length = 1; length <= longest; length++) {
-        keywords.add(word.slice(start, start + length));
-      }
-    }
-  });
-  return [...keywords].slice(0, MAX_KEYWORDS);
+// Vindt "Afrika" ook met "rik", en "7 Wonders" met "wonders 7"
+export const searchByName = (boardgames, text) => {
+  const words = splitWords(text);
+  if (words.length === 0) return [];
+  return boardgames
+    .filter(({ name }) => {
+      const nameWords = splitWords(name);
+      return words.every((word) =>
+        nameWords.some((nameWord) => nameWord.includes(word))
+      );
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "nl"));
 };
-
-// Is het spel opgeslagen met een oudere versie van createKeywords?
-export const hasOldKeywords = ({ name, keywords }) =>
-  String(createKeywords(name)) !== String(keywords);
 
 const matchesAny = (selected, values) =>
   selected.length === 0 || selected.some((item) => values.includes(item));

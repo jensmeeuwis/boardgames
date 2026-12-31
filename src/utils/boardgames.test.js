@@ -1,10 +1,9 @@
 import {
-  createKeywords,
   EMPTY_FILTERS,
   formatRange,
   getVisibleBoardgames,
   normalizeBoardgame,
-  splitWords,
+  searchByName,
 } from "./boardgames";
 
 const games = [
@@ -54,17 +53,17 @@ test("filtert op spelers, tijd en keuzes", () => {
   expect(visible({ categories: ["Strategie"] })).toEqual(["Catan"]);
 });
 
-test("maakt een naam vindbaar op elk stuk van een woord", () => {
-  const keywords = createKeywords("7 Wonders: Café");
-  ["7", "wo", "wonders", "onder", "cafe"].forEach((word) =>
-    expect(keywords).toContain(word)
+test("zoekt een spel op elk stuk van de naam", () => {
+  const games = ["Onafscheidelijken", "Afrika", "7 Wonders: Café"].map(
+    (name) => ({ name })
   );
-  expect(createKeywords("Afrika")).toContain("rik");
-  expect(createKeywords("Onafscheidelijken")).toContain("scheidel");
-  // Lange namen blijven binnen de grens van de database
-  const long = Array.from({ length: 200 }, (_, i) => ((i * i) % 36).toString(36));
-  expect(createKeywords(long.join("")).length).toBeLessThanOrEqual(500);
-  expect(splitWords(" CAFÉ  won")).toEqual(["cafe", "won"]);
+  const search = (text) => searchByName(games, text).map(({ name }) => name);
+  expect(search("rik")).toEqual(["Afrika"]);
+  expect(search("afscheidelijk")).toEqual(["Onafscheidelijken"]);
+  expect(search("CAFE  won")).toEqual(["7 Wonders: Café"]);
+  expect(search("af")).toEqual(["7 Wonders: Café", "Afrika", "Onafscheidelijken"]);
+  expect(search("catan")).toEqual([]);
+  expect(search(" ")).toEqual([]);
 });
 
 test("toont een bereik", () => {

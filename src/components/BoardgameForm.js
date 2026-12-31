@@ -20,6 +20,8 @@ export default function BoardgameForm({
   boardgame,
   profile,
   users, // alleen voor een admin: iedereen bij wie je een spel kunt zetten
+  allGames, // om in te zoeken, null = nog niet geladen
+  subscribeToAllGames,
   canCreate, // zonder dit recht kun je alleen een bestaand spel toevoegen
   hasGame, // (eigenaar, spel) => heeft die het spel al
   onSubmit,
@@ -159,6 +161,8 @@ export default function BoardgameForm({
         {!boardgame && (
           <ExistingGames
             name={values.name}
+            games={allGames}
+            subscribeToGames={subscribeToAllGames}
             hasGame={(gameId) => hasGame(ownerId, gameId)}
             onAdd={(gameId) => save(() => onAddExisting(gameId, owner ?? me))}
             isMine={(gameId) => hasGame(profile.id, gameId)}

@@ -7,9 +7,10 @@ import {
   migrateCollections,
   restoreCollection,
   removeFromCollection,
+  removeKeywords,
   setWished,
+  subscribeToCatalog,
   updateBoardgame,
-  updateKeywords,
 } from "../api/boardgames";
 import { subscribeToFriendships } from "../api/friends";
 import { subscribeToGroups } from "../api/groups";
@@ -31,7 +32,6 @@ import {
   EMPTY_FILTERS,
   getFilterOptions,
   getVisibleBoardgames,
-  hasOldKeywords,
 } from "../utils/boardgames";
 
 const WISHLIST = "wishlist:"; // met daarachter van wie
@@ -61,6 +61,7 @@ export default function Home({ profile }) {
   const [reel, setReel] = useState(null); // { boardgames, winner } tijdens loten
   const [isRandomPick, setIsRandomPick] = useState(false);
   const [form, setForm] = useState(null); // { boardgame } of null
+  const [catalog, setCatalog] = useState(null); // alle spellen, om in te zoeken
   const [allUsers, setAllUsers] = useState(null); // alleen voor een admin
 
   const { id: userId, username, role } = profile;
@@ -172,19 +173,28 @@ export default function Home({ profile }) {
     showAll
   );
 
-  // Werk verouderde zoekwoorden bij van geladen spellen die je mag bewerken
+  // Ruim de oude zoekwoorden op van geladen spellen die je mag bewerken
   const checkedKeywords = useRef(new Set());
   useEffect(() => {
-    Object.values(gamesById ?? {}).forEach((game) => {
-      const canEdit = role === "admin" || game.userId === userId;
-      if (!canEdit || checkedKeywords.current.has(game.id)) return;
-      checkedKeywords.current.add(game.id); // probeer het maar één keer
-      if (!hasOldKeywords(game)) return;
-      updateKeywords(game).catch((error) =>
-        console.error("Error updating keywords: ", error)
-      );
-    });
+    Object.values(gamesById ?? {}).forEach(
+      ({ id, userId: maker, keywords }) => {
+        const canEdit = role === "admin" || maker === userId;
+        if (!keywords || !canEdit || checkedKeywords.current.has(id)) return;
+        checkedKeywords.current.add(id); // probeer het maar één keer
+        removeKeywords(id).catch((error) =>
+          console.error("Error removing keywords: ", error)
+        );
+      }
+    );
   }, [gamesById, role, userId]);
+
+  // Alle spellen worden pas gelezen als je er een zoekt. De spellen die al op je
+  // scherm staan gaan voor, want die blijven altijd bijgewerkt
+  const searchableGames = useMemo(() => {
+    if (!showAll && !catalog) return null;
+    const byId = Object.fromEntries((catalog ?? []).map((g) => [g.id, g]));
+    return gamesById && Object.values({ ...byId, ...gamesById });
+  }, [catalog, gamesById, showAll]);
 
   const ownersKey = visibleOwners.join(",");
   const boardgames = useMemo(() => {
@@ -345,6 +355,7 @@ export default function Home({ profile }) {
 
   const handleDelete = async (id) => {
     await deleteBoardgame(id);
+    setCatalog((games) => games?.filter((game) => game.id !== id) ?? null);
     if (isMine(id)) await removeFromCollection(userId, id);
   };
 
@@ -515,6 +526,12 @@ export default function Home({ profile }) {
           boardgame={form.boardgame}
           profile={profile}
           users={selectableUsers}
+          allGames={searchableGames}
+          subscribeToAllGames={
+            showAll
+              ? undefined
+              : (onError) => subscribeToCatalog(setCatalog, onError)
+          }
           canCreate={role === "editor" || role === "admin"}
           hasGame={hasGame}
           onSubmit={handleSave}
