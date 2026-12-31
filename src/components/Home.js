@@ -631,6 +631,7 @@ export default function Home({ profile }) {
           userId={userId}
           users={allUsers}
           setUsers={setAllUsers}
+          onDeleteGame={handleDelete}
           onClose={() => setShowAdmin(false)}
         />
       )}

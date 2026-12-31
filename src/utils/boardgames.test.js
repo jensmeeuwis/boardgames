@@ -1,4 +1,5 @@
 import {
+  getUnownedGames,
   EMPTY_FILTERS,
   formatRange,
   getVisibleBoardgames,
@@ -69,4 +70,23 @@ test("zoekt een spel op elk stuk van de naam", () => {
 test("toont een bereik", () => {
   expect(formatRange(2, 4)).toBe("2–4");
   expect(formatRange(2, 2)).toBe("2");
+});
+
+test("vindt spellen die niemand heeft", () => {
+  const game = (id, userId) => normalizeBoardgame(id, { name: id, userId });
+  const collections = [
+    { id: "u1", games: { a: "Jens" }, wishlist: { c: true } },
+    { id: "u2", games: {}, wishlist: {} },
+  ];
+  const unowned = getUnownedGames(
+    [game("d", "weg"), game("c", "u2"), game("a", "u2"), game("b")],
+    collections
+  );
+  expect(unowned.map(({ id }) => id)).toEqual(["b", "c", "d"]);
+  expect(unowned.map(({ wishedBy }) => wishedBy)).toEqual([[], ["u1"], []]);
+  expect(unowned.map(({ makerMissing }) => makerMissing)).toEqual([
+    false,
+    false,
+    true,
+  ]);
 });

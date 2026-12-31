@@ -645,6 +645,43 @@ test("een admin past rollen aan in het adminpaneel", async () => {
   expect(roleButton()).toHaveTextContent("Editor");
 });
 
+test("een admin ruimt spellen zonder eigenaar op", async () => {
+  usersApi.getAllUsers.mockResolvedValue([
+    { id: "u1", name: "Jens", role: "admin", friendCode: "ABCDEFGH" },
+    { id: "u2", name: "Sam", role: "viewer", friendCode: "JKLMNPQR" },
+  ]);
+  // Van de spellen in de catalogus heeft alleen Catan een eigenaar
+  boardgamesApi.getAllCollections.mockResolvedValue([
+    { id: "u1", games: { 1: "Jens" }, wishlist: {} },
+    { id: "u2", games: {}, wishlist: { 3: true } },
+  ]);
+  boardgamesApi.deleteBoardgame.mockResolvedValue();
+  await start({ role: "admin" });
+  await click("Profiel");
+  await click("Adminpaneel");
+  expect(boardgamesApi.getAllCollections).not.toHaveBeenCalled();
+  await click("Zonder eigenaar");
+  expect(screen.getByText(/^1 spel staat bij niemand/)).toBeVisible();
+  expect(screen.getByText("Op de wishlist van Sam")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Verwijder Catan" })).toBeNull();
+
+  // Heeft iemand het intussen toegevoegd, dan blijft het bestaan
+  boardgamesApi.isOwned.mockResolvedValueOnce(true);
+  await click("Verwijder Splendor");
+  await click("Ja, verwijder");
+  expect(boardgamesApi.deleteBoardgame).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent("net toegevoegd");
+
+  await click("Gebruikers");
+  await click("Zonder eigenaar");
+  boardgamesApi.isOwned.mockResolvedValueOnce(false);
+  await click("Verwijder Splendor");
+  expect(boardgamesApi.deleteBoardgame).not.toHaveBeenCalled();
+  await click("Ja, verwijder");
+  expect(boardgamesApi.deleteBoardgame).toHaveBeenCalledWith("3");
+  expect(screen.getByText(/^Elk spel is van iemand/)).toBeVisible();
+});
+
 test("alleen een admin ziet het adminpaneel", async () => {
   await start({ role: "editor" });
   await click("Profiel");

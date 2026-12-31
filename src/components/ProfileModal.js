@@ -3,6 +3,7 @@ import { IoLogOutOutline, IoShieldCheckmarkOutline } from "react-icons/io5";
 import Modal from "./Modal";
 import FriendsTab from "./FriendsTab";
 import GroupsTab from "./GroupsTab";
+import Tabs from "./Tabs";
 import { getRoleName } from "../utils/roles";
 
 export default function ProfileModal({
@@ -48,22 +49,6 @@ export default function ProfileModal({
     }
   };
 
-  const tabButton = (value, label) => (
-    <button
-      type="button"
-      aria-pressed={tab === value}
-      onClick={() => {
-        setTab(value);
-        setError("");
-      }}
-      className={`flex-1 rounded-md px-4 py-2.5 font-medium transition ${
-        tab === value ? "bg-[#355EA9]" : "text-gray-300 hover:text-white"
-      }`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <Modal title="Profiel" onClose={onClose} closeOnBackdrop>
       <div className="flex flex-col gap-6 p-6 sm:p-8">
@@ -96,13 +81,23 @@ export default function ProfileModal({
           </button>
         </div>
 
-        <div className="flex gap-1 rounded-lg bg-button p-1">
-          {tabButton(
-            "friends",
-            requestCount > 0 ? `Vrienden (${requestCount} nieuw)` : "Vrienden"
-          )}
-          {tabButton("groups", "Groepen")}
-        </div>
+        <Tabs
+          tabs={[
+            {
+              value: "friends",
+              label:
+                requestCount > 0
+                  ? `Vrienden (${requestCount} nieuw)`
+                  : "Vrienden",
+            },
+            { value: "groups", label: "Groepen" },
+          ]}
+          value={tab}
+          onChange={(value) => {
+            setTab(value);
+            setError("");
+          }}
+        />
 
         {error && (
           <p role="alert" className="text-sm text-red-300">

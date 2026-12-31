@@ -5,12 +5,15 @@ import {
   deleteField,
   doc,
   documentId,
+  FieldPath,
   getCountFromServer,
   getDoc,
   getDocs,
   getDocsFromCache,
+  getDocsFromServer,
   limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -186,6 +189,24 @@ export const updateBoardgame = (id, changes) =>
 // Vroeger stonden er zoekwoorden bij elk spel; die zijn niet meer nodig
 export const removeKeywords = (id) =>
   updateDoc(doc(boardgamesRef, id), { keywords: deleteField() });
+
+// Alleen voor een admin: [{ id, games, wishlist }] van iedereen. Nooit uit de
+// browser, want een verouderde lijst laat spellen zonder eigenaar lijken
+export const getAllCollections = async () => {
+  const { docs } = await getDocsFromServer(collectionsRef);
+  return docs.map((owner) => {
+    const { games = {}, wishlist = {} } = owner.data();
+    return { id: owner.id, games, wishlist };
+  });
+};
+
+// Alleen voor een admin: sorteren op een veld vindt alleen wie dat veld heeft
+export const isOwned = async (gameId) => {
+  const { empty } = await getDocsFromServer(
+    query(collectionsRef, orderBy(new FieldPath("games", gameId)), limit(1))
+  );
+  return !empty;
+};
 
 // Alleen voor een admin: verwijdert het spel bij iedereen
 export const deleteBoardgame = (id) => deleteDoc(doc(boardgamesRef, id));
