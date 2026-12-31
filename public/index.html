@@ -2,16 +2,19 @@
 <html lang="nl">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <!-- Verhoog v als het logo verandert, ook in manifest.json. Anders blijven
+      browsers en telefoons het oude gebruiken -->
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico?v=2" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#2c2f44" />
     <meta
       name="description"
       content="Zoek, filter en kies een bordspel uit onze verzameling"
     />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png?v=2" />
+    <meta name="apple-mobile-web-app-title" content="Boardgames" />
     
-    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <link rel="manifest" href="%PUBLIC_URL%/manifest.json?v=2" />
     
     <title>Boardgames</title>
   </head>
