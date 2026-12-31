@@ -1,15 +1,15 @@
 import React, { useState } from "react";
-import { IoLogOutOutline } from "react-icons/io5";
+import { IoLogOutOutline, IoShieldCheckmarkOutline } from "react-icons/io5";
 import Modal from "./Modal";
 import FriendsTab from "./FriendsTab";
 import GroupsTab from "./GroupsTab";
-
-const roleNames = { viewer: "Kijker", editor: "Editor", admin: "Admin" };
+import { getRoleName } from "../utils/roles";
 
 export default function ProfileModal({
   profile,
   friendships,
   groups,
+  onAdmin, // alleen voor een admin: opent het adminpaneel
   onLogout,
   onClose,
 }) {
@@ -78,9 +78,7 @@ export default function ProfileModal({
             <h2 className="truncate text-2xl font-semibold">
               {profile.username}
             </h2>
-            <p className="text-gray-300">
-              {roleNames[profile.role] ?? profile.role}
-            </p>
+            <p className="text-gray-300">{getRoleName(profile.role)}</p>
           </div>
         </div>
 
@@ -129,6 +127,16 @@ export default function ProfileModal({
           />
         )}
 
+        {onAdmin && (
+          <button
+            type="button"
+            onClick={onAdmin}
+            className="flex items-center justify-center gap-2 rounded-lg bg-[#355EA9] px-4 py-3 font-medium transition hover:bg-[#4270c4]"
+          >
+            <IoShieldCheckmarkOutline aria-hidden="true" className="text-xl" />{" "}
+            Adminpaneel
+          </button>
+        )}
         <button
           type="button"
           onClick={onLogout}

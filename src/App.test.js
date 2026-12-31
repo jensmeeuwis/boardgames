@@ -436,6 +436,46 @@ test("een admin ziet alle spellen met hun locatie", async () => {
   expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(2);
 });
 
+test("een admin past rollen aan in het adminpaneel", async () => {
+  usersApi.getAllUsers.mockResolvedValue([
+    { id: "u1", name: "Jens", role: "admin", friendCode: "ABCDEFGH" },
+    { id: "u2", name: "Sam", role: "viewer", friendCode: "JKLMNPQR" },
+  ]);
+  usersApi.setRole.mockResolvedValue();
+  await start({ role: "admin" });
+  expect(usersApi.getAllUsers).not.toHaveBeenCalled();
+  await click("Profiel");
+  await click("Adminpaneel");
+  const roleButton = () => screen.getByRole("button", { name: /^Rol van/ });
+  expect(roleButton()).toHaveTextContent("Kijker"); // alleen Sam, niet jezelf
+
+  await choose("Rol van Sam", "Editor");
+  expect(usersApi.setRole).toHaveBeenLastCalledWith("u2", "editor");
+  expect(roleButton()).toHaveTextContent("Editor");
+
+  await change(screen.getByLabelText("Zoek op gebruikersnaam"), " JEN");
+  expect(screen.queryByRole("button", { name: /^Rol van/ })).toBeNull();
+  await change(screen.getByLabelText("Zoek op gebruikersnaam"), "x");
+  expect(screen.getByText("Niemand gevonden.")).toBeVisible();
+  await change(screen.getByLabelText("Zoek op gebruikersnaam"), "sa");
+
+  // Iemand admin maken vraagt om een bevestiging
+  await choose("Rol van Sam", "Admin");
+  expect(usersApi.setRole).toHaveBeenCalledTimes(1);
+  jest.spyOn(console, "error").mockImplementationOnce(() => {});
+  usersApi.setRole.mockRejectedValueOnce(new Error("nee"));
+  await click("Ja, maak admin");
+  expect(usersApi.setRole).toHaveBeenLastCalledWith("u2", "admin");
+  expect(screen.getByRole("alert")).toHaveTextContent("De rol van Sam");
+  expect(roleButton()).toHaveTextContent("Editor");
+});
+
+test("alleen een admin ziet het adminpaneel", async () => {
+  await start({ role: "editor" });
+  await click("Profiel");
+  expect(screen.queryByRole("button", { name: "Adminpaneel" })).toBeNull();
+});
+
 test("een viewer kan andermans spel niet aanpassen", async () => {
   await start({ friendships: [friend] });
   await click(/^Azul/);

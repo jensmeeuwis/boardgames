@@ -60,9 +60,16 @@ export const createProfile = (userId, username, legacyRole) =>
 export const getAllUsers = async () => {
   const { docs } = await getDocs(collection(db, "Users"));
   return docs
-    .map((user) => ({ id: user.id, name: user.data().username }))
+    .map((user) => {
+      const { username, role, friendCode } = user.data();
+      return { id: user.id, name: username, role, friendCode };
+    })
     .sort((a, b) => a.name.localeCompare(b.name, "nl"));
 };
+
+// Alleen een admin mag dit, en niet bij zichzelf
+export const setRole = (userId, role) =>
+  updateDoc(doc(db, "Users", userId), { role });
 
 // Favorieten staan in je eigen profiel, dus alleen jij ziet ze
 export const setFavorite = (userId, gameId, isFavorite) =>

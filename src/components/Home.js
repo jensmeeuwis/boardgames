@@ -16,6 +16,7 @@ import { subscribeToGroups } from "../api/groups";
 import { getAllUsers, setActiveGroup, setFavorite } from "../api/users";
 import useBoardgames from "../hooks/useBoardgames";
 import useCollections from "../hooks/useCollections";
+import AdminPanel from "./AdminPanel";
 import BoardgameDetail from "./BoardgameDetail";
 import BoardgameForm from "./BoardgameForm";
 import BoardgameList, { BoardgameListSkeleton } from "./BoardgameList";
@@ -41,6 +42,7 @@ export default function Home({ profile }) {
   const [scope, setScope] = useState("friends"); // friends, mine, all, groep-id of wishlist
   const [scopeError, setScopeError] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
 
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [search, setSearch] = useState("");
@@ -528,12 +530,28 @@ export default function Home({ profile }) {
           profile={profile}
           friendships={friendships ?? []}
           groups={groups}
+          onAdmin={
+            role === "admin"
+              ? () => {
+                  setShowProfile(false);
+                  setShowAdmin(true);
+                }
+              : undefined
+          }
           onLogout={() =>
             logout().catch((error) =>
               console.error("Error signing out: ", error)
             )
           }
           onClose={() => setShowProfile(false)}
+        />
+      )}
+      {showAdmin && (
+        <AdminPanel
+          userId={userId}
+          users={allUsers}
+          setUsers={setAllUsers}
+          onClose={() => setShowAdmin(false)}
         />
       )}
     </div>

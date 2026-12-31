@@ -37,7 +37,7 @@ service cloud.firestore {
       return name is string && name.size() > 0 && name.size() <= 50;
     }
 
-    // Alleen leesbaar voor jezelf en een admin. Een rol geef je via de Firebase Console.
+    // Alleen leesbaar voor jezelf en een admin.
     match /Users/{userId} {
       // Bestaande accounts nemen hun rol over uit de oude collectie Roles
       function hasLegacyRole() {
@@ -57,6 +57,11 @@ service cloud.firestore {
         && request.resource.data.activeGroup is string
         && request.resource.data.get('favorites', []) is list
         && request.resource.data.get('favorites', []).size() <= 2000;
+      // Een admin past alleen de rol van een ander aan. De eigen rol niet, zodat
+      // er altijd een admin overblijft
+      allow update: if isAdmin() && me() != userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        && request.resource.data.role in ['viewer', 'editor', 'admin'];
     }
 
     // Wie de code kent mag de naam zien; de codes zijn niet op te vragen als lijst
