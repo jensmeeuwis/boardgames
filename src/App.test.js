@@ -235,6 +235,20 @@ test("een lege wishlist legt uit hoe het werkt", async () => {
   expect(screen.getByText("Deze wishlist is nog leeg")).toBeVisible();
 });
 
+test("loot een spel en laat de spellen voorbijrollen", async () => {
+  collections.u2 = { 2: "Sam", 3: "Sam" };
+  await start({ friendships: [friend] });
+  await click("Kies een spel");
+  expect(screen.getByRole("dialog", { name: "Spel kiezen" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Gooi opnieuw" })).toBeNull();
+  await click("Sla over");
+  expect(screen.queryByRole("dialog", { name: "Spel kiezen" })).toBeNull();
+  expect(screen.getByRole("dialog", { name: /Azul|Catan|Splendor/ })).toBeVisible();
+
+  await click("Gooi opnieuw");
+  expect(screen.getByRole("dialog", { name: "Spel kiezen" })).toBeVisible();
+});
+
 test("toont na scrollen een knop naar boven", async () => {
   window.scrollTo = jest.fn();
   await start();

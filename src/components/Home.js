@@ -22,6 +22,7 @@ import BoardgameList, { BoardgameListSkeleton } from "./BoardgameList";
 import Filters from "./Filters";
 import Header from "./Header";
 import ProfileModal from "./ProfileModal";
+import RandomReel from "./RandomReel";
 import ScrollToTop from "./ScrollToTop";
 import Select from "./Select";
 import {
@@ -55,6 +56,7 @@ export default function Home({ profile }) {
   }, [showFilters]);
 
   const [selectedId, setSelectedId] = useState(null);
+  const [reel, setReel] = useState(null); // { boardgames, winner } tijdens loten
   const [isRandomPick, setIsRandomPick] = useState(false);
   const [form, setForm] = useState(null); // { boardgame } of null
   const [allUsers, setAllUsers] = useState(null); // alleen voor een admin
@@ -293,8 +295,18 @@ export default function Home({ profile }) {
     const pool = others.length > 0 ? others : visibleBoardgames;
     if (pool.length === 0) return;
 
+    const winner = pool[Math.floor(Math.random() * pool.length)];
+    const skipReel =
+      pool.length === 1 ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (skipReel) showWinner(winner);
+    else setReel({ boardgames: pool, winner });
+  };
+
+  const showWinner = (winner) => {
+    setReel(null);
     setIsRandomPick(true);
-    setSelectedId(pool[Math.floor(Math.random() * pool.length)].id);
+    setSelectedId(winner.id);
   };
 
   // Lees de gebruikers pas als een admin ze nodig heeft, en maar één keer
@@ -463,7 +475,14 @@ export default function Home({ profile }) {
         </div>
       </div>
 
-      {selectedBoardgame && !form && (
+      {reel && (
+        <RandomReel
+          {...reel}
+          onDone={() => showWinner(reel.winner)}
+          onClose={() => setReel(null)}
+        />
+      )}
+      {selectedBoardgame && !form && !reel && (
         <BoardgameDetail
           key={selectedBoardgame.id}
           boardgame={selectedBoardgame}
