@@ -13,6 +13,8 @@ import Chips from "./Chips";
 import MultiSelect from "./MultiSelect";
 import { countActiveFilters, EMPTY_FILTERS } from "../utils/boardgames";
 
+const MAX_FRIEND_CHIPS = 2; // bij meer vrienden wordt het een dropdown
+
 // Het icoon vervangt de zichtbare tekst; de naam verschijnt als je erop staat
 function FilterRow({ icon: Icon, label, children }) {
   return (
@@ -29,6 +31,7 @@ export default function Filters({
   filters,
   setFilters,
   options,
+  username,
   resultCount,
   onRandom,
 }) {
@@ -63,6 +66,27 @@ export default function Filters({
       </FilterRow>
     );
 
+  const dropdown = (key, label, icon) =>
+    options[key].length > 0 && (
+      <FilterRow icon={icon} label={label}>
+        <MultiSelect
+          id={`filter-${key}`}
+          label={label}
+          hideLabel
+          placeholder={label}
+          options={options[key]}
+          selected={filters[key]}
+          onChange={(value) => setFilter(key, value)}
+        />
+      </FilterRow>
+    );
+
+  // Jezelf telt niet mee als vriend
+  const friendCount = options.locations.filter(
+    (name) => name !== username
+  ).length;
+  const locationFilter = friendCount > MAX_FRIEND_CHIPS ? dropdown : chips;
+
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-col gap-4">
@@ -75,21 +99,9 @@ export default function Filters({
             {numberInput("maxDuration", "Max. minuten", "Max.")}
           </div>
         </FilterRow>
-        {chips("locations", "Locatie", IoHomeOutline)}
+        {locationFilter("locations", "Locatie", IoHomeOutline)}
         {chips("gamemodes", "Spelmodus", IoGameControllerOutline)}
-        {options.categories.length > 0 && (
-          <FilterRow icon={IoPricetagsOutline} label="Categorieën">
-            <MultiSelect
-              id="filter-categories"
-              label="Categorieën"
-              hideLabel
-              placeholder="Categorieën"
-              options={options.categories}
-              selected={filters.categories}
-              onChange={(value) => setFilter("categories", value)}
-            />
-          </FilterRow>
-        )}
+        {dropdown("categories", "Categorieën", IoPricetagsOutline)}
 
         <FilterRow icon={IoStarOutline} label="Favorieten">
           <Chips

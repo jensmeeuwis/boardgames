@@ -178,6 +178,29 @@ test("kan de filters inklappen en houdt gekozen filters", async () => {
   );
 });
 
+test("toont vrienden in een dropdown als het er meer dan 3 zijn", async () => {
+  const friends = ["Sam", "Robin", "Kim", "Noa"].map((name, i) => ({
+    ...friend,
+    id: `u1_u${i + 2}`,
+    friendId: `u${i + 2}`,
+    name,
+  }));
+  collections.u4 = { 3: "Kim" };
+  collections.u5 = { 3: "Noa" };
+  await start({ friendships: friends.slice(0, 3) });
+  // Met jezelf erbij zijn het 4 namen, maar 3 vrienden
+  expect(screen.getByRole("button", { name: "Kim" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Locatie/ })).toBeNull();
+
+  await act(async () => pushFriendships(friends));
+  expect(screen.queryByRole("button", { name: "Kim" })).toBeNull();
+  await click(/^Locatie/);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Noa" }));
+  expect(names()).toEqual(["Splendor"]);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Sam" }));
+  expect(names()).toEqual(["Azul", "Splendor"]);
+});
+
 test("bewaart favorieten en filtert erop", async () => {
   usersApi.setFavorite.mockResolvedValue();
   await start({ friendships: [friend] });

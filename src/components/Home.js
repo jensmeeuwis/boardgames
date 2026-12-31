@@ -401,6 +401,7 @@ export default function Home({ profile }) {
             filters={filters}
             setFilters={setFilters}
             options={options}
+            username={username}
             resultCount={visibleBoardgames.length}
             onRandom={pickRandom}
           />
