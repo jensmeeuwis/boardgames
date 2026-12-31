@@ -14,7 +14,7 @@ import {
   updateBoardgame,
 } from "../api/boardgames";
 import { subscribeToFriendships } from "../api/friends";
-import { subscribeToGroups } from "../api/groups";
+import { resetVotes, setVote, subscribeToGroups } from "../api/groups";
 import { getAllUsers, setActiveGroup, setFavorite } from "../api/users";
 import useBoardgames from "../hooks/useBoardgames";
 import useCollections from "../hooks/useCollections";
@@ -28,6 +28,8 @@ import ProfileModal from "./ProfileModal";
 import RandomReel from "./RandomReel";
 import ScrollToTop from "./ScrollToTop";
 import Select from "./Select";
+import VotePanel from "./VotePanel";
+import { getRanking } from "../utils/votes";
 import {
   countActiveFilters,
   EMPTY_FILTERS,
@@ -332,6 +334,29 @@ export default function Home({ profile }) {
     setSelectedId(winner.id);
   };
 
+  // Stemmen kan alleen als je een groep hebt gekozen
+  const ranking = group ? getRanking(group, boardgames ?? [], userId) : [];
+  const saveVotes = async (action) => {
+    setToggleError("");
+    try {
+      await action();
+    } catch (error) {
+      console.error("Error saving votes: ", error);
+      setToggleError("De stemmen zijn niet opgeslagen. Probeer het opnieuw.");
+    }
+  };
+  const getVote = ({ id, name }) => {
+    const isVoted = group.votes?.[userId]?.includes(id) ?? false;
+    return {
+      name,
+      isVoted,
+      count:
+        ranking.find(({ boardgame }) => boardgame.id === id)?.voters.length ??
+        0,
+      onToggle: () => saveVotes(() => setVote(group.id, userId, id, !isVoted)),
+    };
+  };
+
   // Lees de gebruikers pas als een admin ze nodig heeft, en maar één keer
   const needsUsers =
     role === "admin" && (form !== null || showAll) && !allUsers;
@@ -465,6 +490,18 @@ export default function Home({ profile }) {
                     {toggleError}
                   </p>
                 )}
+                {group && boardgames.length > 0 && (
+                  <VotePanel
+                    key={group.id}
+                    ranking={ranking}
+                    onSelect={selectBoardgame}
+                    onReset={
+                      group.ownerId === userId
+                        ? () => saveVotes(() => resetVotes(group.id))
+                        : undefined
+                    }
+                  />
+                )}
                 {visibleBoardgames.length > 0 ? (
                   <BoardgameList
                     boardgames={visibleBoardgames}
@@ -474,6 +511,7 @@ export default function Home({ profile }) {
                     isMine={isMine}
                     isWished={isWished}
                     onToggleWish={toggleWish}
+                    getVote={group && getVote}
                     onSelect={selectBoardgame}
                   />
                 ) : (
@@ -527,6 +565,7 @@ export default function Home({ profile }) {
           isFavorite={favorites.includes(selectedBoardgame.id)}
           isWished={isWished(selectedBoardgame.id)}
           onToggleWish={() => toggleWish(selectedBoardgame.id)}
+          vote={group && getVote(selectedBoardgame)}
           wishedBy={friends
             .filter(({ friendId }) => isWished(selectedBoardgame.id, friendId))
             .map(({ name }) => name)}

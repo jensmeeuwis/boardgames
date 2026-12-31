@@ -48,6 +48,7 @@ const group = {
 
 let setUser;
 let pushFriendships;
+let pushGroups;
 let collections; // wie heeft welk spel
 let wishlists;
 let pushCollection;
@@ -104,6 +105,7 @@ const start = async ({ role = "viewer", friendships = [], groups = [] } = {}) =>
     return () => {};
   });
   groupsApi.subscribeToGroups.mockImplementation((id, onChange) => {
+    pushGroups = onChange;
     onChange(groups);
     return () => {};
   });
@@ -122,7 +124,10 @@ const choose = async (label, option) => {
   );
 };
 const names = () =>
-  screen.queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  screen
+    .queryAllByRole("heading", { level: 2 })
+    .map((h) => h.textContent)
+    .filter((name) => name !== "Wat gaan jullie spelen?"); // kop van het stemmen
 
 test("leest niets zolang je niet bent ingelogd", async () => {
   render(<App />);
@@ -178,7 +183,7 @@ test("kan de filters inklappen en houdt gekozen filters", async () => {
   );
 });
 
-test("toont vrienden in een dropdown als het er meer dan 3 zijn", async () => {
+test("toont vrienden in een dropdown als het er meer dan 2 zijn", async () => {
   const friends = ["Sam", "Robin", "Kim", "Noa"].map((name, i) => ({
     ...friend,
     id: `u1_u${i + 2}`,
@@ -187,13 +192,13 @@ test("toont vrienden in een dropdown als het er meer dan 3 zijn", async () => {
   }));
   collections.u4 = { 3: "Kim" };
   collections.u5 = { 3: "Noa" };
-  await start({ friendships: friends.slice(0, 3) });
-  // Met jezelf erbij zijn het 4 namen, maar 3 vrienden
-  expect(screen.getByRole("button", { name: "Kim" })).toBeInTheDocument();
+  await start({ friendships: friends.slice(0, 2) });
+  // Met jezelf erbij zijn het 3 namen, maar 2 vrienden
+  expect(screen.getByRole("button", { name: "Robin" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /^Locatie/ })).toBeNull();
 
   await act(async () => pushFriendships(friends));
-  expect(screen.queryByRole("button", { name: "Kim" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Robin" })).toBeNull();
   await click(/^Locatie/);
   fireEvent.click(screen.getByRole("checkbox", { name: "Noa" }));
   expect(names()).toEqual(["Splendor"]);
@@ -293,6 +298,42 @@ test("onthoudt of je kleinere kaarten wilt", async () => {
   await act(async () => setUser({ uid: "u1" }));
   await click("Grotere kaarten");
   expect(screen.getByText("Puzzelen")).toBeInTheDocument();
+});
+
+test("stemt in een groep en toont de meeste stemmen vooraan", async () => {
+  groupsApi.setVote.mockResolvedValue();
+  groupsApi.resetVotes.mockResolvedValue();
+  // Stemmen van iemand die niet meer in de groep zit tellen niet mee
+  const votes = { u2: ["1", "2"], u3: ["1"], u9: ["3"] };
+  await start({ friendships: [friend], groups: [{ ...group, votes }] });
+  expect(screen.queryByRole("button", { name: /^Stem op/ })).toBeNull();
+  await choose("Spellen van", "Spellenavond");
+  const panel = within(screen.getByRole("region", { name: "Stemmen" }));
+  const ranking = () =>
+    panel.getAllByRole("listitem").map((item) => item.textContent);
+  expect(ranking()).toEqual(["CatanSam, Robin2", "AzulSam1"]);
+  expect(panel.queryByText("Nieuwe ronde")).toBeNull(); // geen eigenaar
+
+  await click("Stem op Splendor, 0 stemmen");
+  expect(groupsApi.setVote).toHaveBeenLastCalledWith("g1", "u1", "3", true);
+  // Je mag op alle spellen stemmen
+  await act(async () =>
+    pushGroups([
+      { ...group, ownerId: "u1", votes: { ...votes, u1: ["3", "2", "1"] } },
+    ])
+  );
+  expect(ranking()).toEqual([
+    "CatanJij, Sam, Robin3",
+    "AzulJij, Sam2",
+    "SplendorJij1",
+  ]);
+  await click("Stem op Azul, 2 stemmen");
+  expect(groupsApi.setVote).toHaveBeenLastCalledWith("g1", "u1", "2", false);
+
+  await click("Nieuwe ronde");
+  expect(groupsApi.resetVotes).not.toHaveBeenCalled();
+  await click("Ja, wis alle stemmen");
+  expect(groupsApi.resetVotes).toHaveBeenCalledWith("g1");
 });
 
 test("toont na scrollen een knop naar boven", async () => {

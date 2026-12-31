@@ -43,7 +43,8 @@ export default function GroupsTab({ profile, friends, groups, run, busy }) {
 
       <p className="text-sm text-gray-300">
         Iedereen in een groep kan elkaars spellen zien, ook als jullie geen
-        vrienden zijn.
+        vrienden zijn. Kies een groep bij "Spellen van" om samen te stemmen wat
+        jullie gaan spelen.
       </p>
 
       {groups.map((group) => {

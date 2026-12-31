@@ -45,4 +45,13 @@ export const removeGroupMember = (groupId, userId) =>
     [`names.${userId}`]: deleteField(),
   });
 
+// Ieder lid heeft een eigen lijst met spellen: { votes: { [lid]: [spel-id] } }
+export const setVote = (groupId, userId, gameId, isVoted) =>
+  updateDoc(doc(db, "Groups", groupId), {
+    [`votes.${userId}`]: isVoted ? arrayUnion(gameId) : arrayRemove(gameId),
+  });
+
+export const resetVotes = (groupId) =>
+  updateDoc(doc(db, "Groups", groupId), { votes: {} });
+
 export const deleteGroup = (groupId) => deleteDoc(doc(db, "Groups", groupId));

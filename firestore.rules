@@ -123,6 +123,16 @@ service cloud.firestore {
         && changes().hasOnly(['members', 'names'])
         && added().size() == 0
         && removed() == [me()];
+      // Elk lid mag alleen de eigen stemmen aanpassen
+      allow update: if signedIn() && me() in resource.data.members
+        && changes().hasOnly(['votes'])
+        && request.resource.data.votes.diff(resource.data.get('votes', {})).affectedKeys().hasOnly([me()])
+        && request.resource.data.votes[me()] is list
+        && request.resource.data.votes[me()].size() <= 2000;
+      // De eigenaar begint een nieuwe ronde
+      allow update: if signedIn() && me() == resource.data.ownerId
+        && changes().hasOnly(['votes'])
+        && request.resource.data.votes == {};
       allow delete: if signedIn() && me() == resource.data.ownerId;
     }
 

@@ -3,6 +3,7 @@ import BoardgameImage from "./BoardgameImage";
 import BoardgameFacts from "./BoardgameFacts";
 import CategoryTags from "./CategoryTags";
 import FavoriteButton from "./FavoriteButton";
+import VoteButton from "./VoteButton";
 import WishlistButton from "./WishlistButton";
 
 const cardButtonClass =
@@ -39,6 +40,7 @@ export default function BoardgameList({
   isMine, // (spel-id) => heb je het spel zelf
   isWished,
   onToggleWish,
+  getVote, // (spel) => eigenschappen voor VoteButton, alleen in een groep
   onSelect,
 }) {
   return (
@@ -73,6 +75,12 @@ export default function BoardgameList({
               />
             </div>
           </button>
+          {getVote && (
+            <VoteButton
+              {...getVote(boardgame)}
+              className={`${cardButtonClass} ${compact ? "left-2 top-2 !h-9 !min-w-[2.25rem] !px-2" : "left-3 top-3"}`}
+            />
+          )}
           <FavoriteButton
             name={boardgame.name}
             isFavorite={favorites.includes(boardgame.id)}
@@ -84,7 +92,16 @@ export default function BoardgameList({
               name={boardgame.name}
               isWished={isWished(boardgame.id)}
               onToggle={() => onToggleWish(boardgame.id)}
-              className={`${cardButtonClass} ${compact ? "right-[3.25rem] top-2 !h-9 !w-9 !text-xl" : "right-16 top-3"}`}
+              className={`${cardButtonClass} ${
+                !compact
+                  ? "right-16 top-3"
+                  : `!h-9 !w-9 !text-xl ${
+                      // Naast het duimpje is er geen plek, dus dan onder de ster
+                      getVote
+                        ? "right-2 top-[3.25rem]"
+                        : "right-[3.25rem] top-2"
+                    }`
+              }`}
             />
           )}
         </li>

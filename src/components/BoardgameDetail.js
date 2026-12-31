@@ -11,6 +11,7 @@ import BoardgameImage from "./BoardgameImage";
 import BoardgameFacts from "./BoardgameFacts";
 import CategoryTags from "./CategoryTags";
 import FavoriteButton from "./FavoriteButton";
+import VoteButton from "./VoteButton";
 import WishlistButton from "./WishlistButton";
 
 const buttonClass =
@@ -23,6 +24,7 @@ export default function BoardgameDetail({
   onToggleFavorite,
   isWished,
   onToggleWish,
+  vote, // eigenschappen voor VoteButton, alleen in een groep
   wishedBy, // namen van vrienden die dit spel willen
   toggleError,
   canEdit,
@@ -67,6 +69,7 @@ export default function BoardgameDetail({
               {boardgame.name}
             </h2>
             <div className="flex shrink-0 gap-2">
+              {vote && <VoteButton {...vote} />}
               {!isMine && (
                 <WishlistButton
                   name={boardgame.name}
