@@ -453,6 +453,30 @@ test("een admin ziet alle spellen met hun locatie", async () => {
   expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(2);
 });
 
+test("vraagt bij registreren het wachtwoord twee keer", async () => {
+  authApi.register.mockResolvedValue({ uid: "u1" });
+  render(<App />);
+  await act(async () => setUser(null));
+  expect(screen.queryByLabelText("Herhaal wachtwoord")).toBeNull();
+  await act(async () =>
+    fireEvent.click(screen.getAllByRole("button", { name: "Registreer" })[0])
+  );
+  await change(await screen.findByLabelText("Naam"), "Jens");
+  await change(screen.getByLabelText("Email"), "jens@voorbeeld.nl");
+  await change(screen.getByLabelText("Wachtwoord"), "geheim1");
+  const repeat = screen.getByLabelText("Herhaal wachtwoord");
+  await change(repeat, "geheim2");
+  const submit = () => act(async () => fireEvent.submit(repeat.form));
+  await submit();
+  expect(screen.getByRole("alert")).toHaveTextContent("niet hetzelfde");
+  expect(authApi.register).not.toHaveBeenCalled();
+
+  await change(repeat, "geheim1");
+  await submit();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(authApi.register).toHaveBeenCalledWith("jens@voorbeeld.nl", "geheim1");
+});
+
 test("stuurt een mail als je je wachtwoord vergeten bent", async () => {
   render(<App />);
   await act(async () => setUser(null));

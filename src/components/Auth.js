@@ -26,6 +26,7 @@ export default function Auth({ onRegister }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [repeatedPassword, setRepeatedPassword] = useState(""); // bij registreren
   const [showLogin, setShowLogin] = useState(true);
   const [resetting, setResetting] = useState(false); // wachtwoord vergeten
   const [resetSentTo, setResetSentTo] = useState("");
@@ -52,6 +53,10 @@ export default function Auth({ onRegister }) {
   const handleSubmit = async (e) => {
     e.preventDefault(); // Voorkomt standaard pagina-refresh
     setError("");
+    if (!showLogin && password !== repeatedPassword) {
+      setError("De wachtwoorden zijn niet hetzelfde.");
+      return;
+    }
     setLoading(true);
     try {
       if (resetting) await handleReset();
@@ -67,6 +72,7 @@ export default function Auth({ onRegister }) {
 
   const toggleForm = () => {
     setShowLogin(!showLogin);
+    setRepeatedPassword("");
     setResetting(false);
     setResetSentTo("");
     setError("");
@@ -161,6 +167,18 @@ export default function Auth({ onRegister }) {
                     }
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                )}
+                {!showLogin && (
+                  <Field
+                    id="repeat-password"
+                    label="Herhaal wachtwoord"
+                    type="password"
+                    placeholder="Herhaal wachtwoord"
+                    autoComplete="new-password"
+                    value={repeatedPassword}
+                    onChange={(e) => setRepeatedPassword(e.target.value)}
                     required
                   />
                 )}
