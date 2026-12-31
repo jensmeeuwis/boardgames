@@ -1,0 +1,182 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    function myProfile() {
+      return get(/databases/$(database)/documents/Users/$(me())).data;
+    }
+
+    function isAdmin() {
+      return signedIn() && myProfile().role == 'admin';
+    }
+
+    // Een vriendschap heeft als id de twee gebruikers-id's op volgorde
+    function pairId(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+
+    function isFriend(userId) {
+      return get(/databases/$(database)/documents/Friendships/$(pairId(me(), userId))).data.status == 'accepted';
+    }
+
+    // De groep die je in de app hebt gekozen; jullie moeten er allebei in zitten
+    function sharesActiveGroup(userId) {
+      let members = get(/databases/$(database)/documents/Groups/$(myProfile().activeGroup)).data.members;
+      return me() in members && userId in members;
+    }
+
+    function validName(name) {
+      return name is string && name.size() > 0 && name.size() <= 50;
+    }
+
+    // Alleen leesbaar voor jezelf en een admin.
+    match /Users/{userId} {
+      // Bestaande accounts nemen hun rol over uit de oude collectie Roles
+      function hasLegacyRole() {
+        let legacy = get(/databases/$(database)/documents/Roles/$(request.resource.data.legacyRoleId)).data;
+        return legacy.userId == me() && legacy.role == request.resource.data.role;
+      }
+
+      allow get: if signedIn() && me() == userId;
+      allow read: if isAdmin();
+      allow create: if signedIn() && me() == userId
+        && request.resource.data.keys().hasOnly(['username', 'role', 'friendCode', 'activeGroup', 'legacyRoleId'])
+        && validName(request.resource.data.username)
+        && request.resource.data.activeGroup == ''
+        && (request.resource.data.role == 'viewer' || hasLegacyRole());
+      allow update: if signedIn() && me() == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeGroup', 'favorites'])
+        && request.resource.data.activeGroup is string
+        && request.resource.data.get('favorites', []) is list
+        && request.resource.data.get('favorites', []).size() <= 2000;
+      // Een admin past alleen de rol van een ander aan. De eigen rol niet, zodat
+      // er altijd een admin overblijft
+      allow update: if isAdmin() && me() != userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        && request.resource.data.role in ['viewer', 'editor', 'admin'];
+    }
+
+    // Wie de code kent mag de naam zien; de codes zijn niet op te vragen als lijst
+    match /FriendCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'username'])
+        && request.resource.data.userId == me()
+        && validName(request.resource.data.username)
+        && getAfter(/databases/$(database)/documents/Users/$(me())).data.friendCode == code;
+    }
+
+    match /Friendships/{friendshipId} {
+      allow read: if signedIn() && me() in resource.data.users;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['users', 'names', 'requestedBy', 'status'])
+        && request.resource.data.users.size() == 2
+        && me() in request.resource.data.users
+        && request.resource.data.users[0] < request.resource.data.users[1]
+        && friendshipId == request.resource.data.users[0] + '_' + request.resource.data.users[1]
+        && request.resource.data.requestedBy == me()
+        && request.resource.data.status == 'pending';
+      // Alleen de ander kan een verzoek accepteren
+      allow update: if signedIn() && me() in resource.data.users
+        && resource.data.requestedBy != me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'accepted';
+      allow delete: if signedIn() && me() in resource.data.users;
+    }
+
+    match /Groups/{groupId} {
+      function changes() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function added() {
+        return request.resource.data.members.removeAll(resource.data.members);
+      }
+
+      function removed() {
+        return resource.data.members.removeAll(request.resource.data.members);
+      }
+
+      allow read: if signedIn() && me() in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'ownerId', 'members', 'names'])
+        && validName(request.resource.data.name)
+        && request.resource.data.ownerId == me()
+        && request.resource.data.members == [me()];
+      // De eigenaar voegt één eigen vriend tegelijk toe, of haalt iemand weg
+      allow update: if signedIn() && me() == resource.data.ownerId
+        && changes().hasOnly(['members', 'names'])
+        && me() in request.resource.data.members
+        && request.resource.data.members.size() <= 50
+        && ((removed().size() == 0 && added().size() == 1 && isFriend(added()[0]))
+          || (removed().size() == 1 && added().size() == 0));
+      // Andere leden kunnen alleen zelf weggaan
+      allow update: if signedIn() && me() != resource.data.ownerId
+        && changes().hasOnly(['members', 'names'])
+        && added().size() == 0
+        && removed() == [me()];
+      // Elk lid mag alleen de eigen stemmen aanpassen
+      allow update: if signedIn() && me() in resource.data.members
+        && changes().hasOnly(['votes'])
+        && request.resource.data.votes.diff(resource.data.get('votes', {})).affectedKeys().hasOnly([me()])
+        && request.resource.data.votes[me()] is list
+        && request.resource.data.votes[me()].size() <= 2000;
+      // De eigenaar begint een nieuwe ronde
+      allow update: if signedIn() && me() == resource.data.ownerId
+        && changes().hasOnly(['votes'])
+        && request.resource.data.votes == {};
+      allow delete: if signedIn() && me() == resource.data.ownerId;
+    }
+
+    match /Boardgames/{gameId} {
+      function validGame() {
+        return request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 200;
+      }
+
+      // Iedereen kan opzoeken of een spel al bestaat, maar niet wie het heeft:
+      // dat staat in Collections
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && validGame()
+        && !('location' in request.resource.data)
+        && ((request.resource.data.userId == me() && myProfile().role == 'editor')
+          || (request.resource.data.userId is string && isAdmin()));
+      allow update: if signedIn() && validGame() && (
+        (resource.data.userId == me() && request.resource.data.userId == me())
+        || isAdmin()
+      );
+      // Anderen kunnen het spel ook hebben, dus alleen een admin verwijdert het echt
+      allow delete: if isAdmin();
+    }
+
+    // Welke spellen iemand heeft en wil hebben:
+    // { games: { [spel-id]: locatie }, wishlist: { [spel-id]: true } }
+    match /Collections/{userId} {
+      allow read: if signedIn() && (
+        me() == userId || isFriend(userId) || sharesActiveGroup(userId)
+      );
+      allow read: if isAdmin();
+      allow create, update: if signedIn()
+        && (me() == userId || isAdmin())
+        && request.resource.data.keys().hasOnly(['games', 'wishlist'])
+        && request.resource.data.games is map
+        && request.resource.data.get('wishlist', {}) is map
+        && request.resource.data.get('wishlist', {}).size() <= 2000;
+    }
+
+    // Oude rollen: alleen nog om te lezen bij de eerste keer inloggen
+    match /Roles/{roleId} {
+      allow read: if signedIn() && resource.data.userId == me();
+    }
+  }
+}
