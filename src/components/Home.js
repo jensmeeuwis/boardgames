@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { BsGrid, BsGrid3X3Gap } from "react-icons/bs";
 import { logout } from "../api/auth";
 import {
   addBoardgame,
@@ -34,6 +35,7 @@ import {
   getVisibleBoardgames,
 } from "../utils/boardgames";
 
+const COMPACT_KEY = "compactCards"; // onthoudt per apparaat hoe groot de kaarten zijn
 const WISHLIST = "wishlist:"; // met daarachter van wie
 
 export default function Home({ profile }) {
@@ -47,6 +49,14 @@ export default function Home({ profile }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [search, setSearch] = useState("");
   const [sortOrder, setSortOrder] = useState("asc");
+  const [compact, setCompact] = useState(
+    () => localStorage.getItem(COMPACT_KEY) === "true"
+  );
+  const toggleCompact = () => {
+    localStorage.setItem(COMPACT_KEY, !compact);
+    setCompact(!compact);
+  };
+
   const [showFilters, setShowFilters] = useState(false); // op mobiel
   const [filtersCollapsed, setFiltersCollapsed] = useState(false); // op grote schermen
 
@@ -247,6 +257,7 @@ export default function Home({ profile }) {
     return count > 0 ? `${label} (${count})` : label;
   };
 
+  const compactLabel = compact ? "Grotere kaarten" : "Kleinere kaarten";
   const scopeOptions = [
     { value: "friends", label: "Mij en mijn vrienden" },
     { value: "mine", label: "Alleen mij" },
@@ -411,7 +422,7 @@ export default function Home({ profile }) {
                 opnieuw te proberen.
               </p>
             ) : !boardgames ? (
-              <BoardgameListSkeleton />
+              <BoardgameListSkeleton compact={compact} />
             ) : (
               <>
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -421,15 +432,26 @@ export default function Home({ profile }) {
                       ? "bordspel"
                       : "bordspellen"}
                   </p>
-                  <div className="w-full sm:w-auto">
-                    <Select
-                      id="scope"
-                      label="Spellen van"
-                      inline
-                      options={scopeOptions}
-                      value={activeScope}
-                      onChange={changeScope}
-                    />
+                  <div className="flex w-full items-center gap-2 sm:w-auto">
+                    <div className="min-w-0 flex-1">
+                      <Select
+                        id="scope"
+                        label="Spellen van"
+                        inline
+                        options={scopeOptions}
+                        value={activeScope}
+                        onChange={changeScope}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={toggleCompact}
+                      aria-label={compactLabel}
+                      title={compactLabel}
+                      className="grid h-[3.125rem] w-[3.125rem] shrink-0 place-items-center rounded-lg border border-border bg-button text-xl transition hover:bg-border"
+                    >
+                      {compact ? <BsGrid /> : <BsGrid3X3Gap />}
+                    </button>
                   </div>
                 </div>
                 {scopeError && (
@@ -445,6 +467,7 @@ export default function Home({ profile }) {
                 {visibleBoardgames.length > 0 ? (
                   <BoardgameList
                     boardgames={visibleBoardgames}
+                    compact={compact}
                     favorites={favorites}
                     onToggleFavorite={toggleFavorite}
                     isMine={isMine}

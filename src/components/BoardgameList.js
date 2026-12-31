@@ -6,19 +6,25 @@ import FavoriteButton from "./FavoriteButton";
 import WishlistButton from "./WishlistButton";
 
 const cardButtonClass =
-  "absolute top-3 shadow-lg shadow-black/40 duration-300 group-hover:-translate-y-1 motion-reduce:transform-none";
+  "absolute shadow-lg shadow-black/40 duration-300 group-hover:-translate-y-1 motion-reduce:transform-none";
 
 // Zoveel kolommen als er passen, dus ook meer als de filters zijn ingeklapt
-const gridClass =
-  "grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-6";
+const getGridClass = (compact) =>
+  compact
+    ? "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-4"
+    : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-6";
 
-export function BoardgameListSkeleton() {
+export function BoardgameListSkeleton({ compact }) {
   return (
-    <div className={gridClass} role="status" aria-label="Bordspellen laden">
+    <div
+      className={getGridClass(compact)}
+      role="status"
+      aria-label="Bordspellen laden"
+    >
       {Array.from({ length: 8 }, (_, i) => (
         <div
           key={i}
-          className="h-[30rem] animate-pulse rounded-2xl bg-button motion-reduce:animate-none"
+          className={`animate-pulse rounded-2xl bg-button motion-reduce:animate-none ${compact ? "h-64" : "h-[30rem]"}`}
         />
       ))}
     </div>
@@ -27,6 +33,7 @@ export function BoardgameListSkeleton() {
 
 export default function BoardgameList({
   boardgames,
+  compact, // kleinere kaarten met alleen het belangrijkste
   favorites,
   onToggleFavorite,
   isMine, // (spel-id) => heb je het spel zelf
@@ -35,7 +42,7 @@ export default function BoardgameList({
   onSelect,
 }) {
   return (
-    <ul className={gridClass}>
+    <ul className={getGridClass(compact)}>
       {boardgames.map((boardgame) => (
         <li key={boardgame.id} className="card-in group relative">
           <button
@@ -48,26 +55,36 @@ export default function BoardgameList({
               alt=""
               className="aspect-square w-full"
             />
-            <div className="flex w-full flex-1 flex-col gap-3 p-5">
-              <h2 className="line-clamp-2 text-xl font-semibold">
+            <div
+              className={`flex w-full flex-1 flex-col ${compact ? "gap-1.5 p-3" : "gap-3 p-5"}`}
+            >
+              <h2
+                className={`line-clamp-2 font-semibold ${compact ? "text-base leading-snug" : "text-xl"}`}
+              >
                 {boardgame.name}
               </h2>
-              <CategoryTags categories={boardgame.category} max={4} />
-              <BoardgameFacts boardgame={boardgame} className="mt-auto pt-2" />
+              {!compact && (
+                <CategoryTags categories={boardgame.category} max={4} />
+              )}
+              <BoardgameFacts
+                boardgame={boardgame}
+                compact={compact}
+                className={compact ? "mt-auto" : "mt-auto pt-2"}
+              />
             </div>
           </button>
           <FavoriteButton
             name={boardgame.name}
             isFavorite={favorites.includes(boardgame.id)}
             onToggle={() => onToggleFavorite(boardgame.id)}
-            className={`right-3 ${cardButtonClass}`}
+            className={`${cardButtonClass} ${compact ? "right-2 top-2 !h-9 !w-9 !text-xl" : "right-3 top-3"}`}
           />
           {!isMine(boardgame.id) && (
             <WishlistButton
               name={boardgame.name}
               isWished={isWished(boardgame.id)}
               onToggle={() => onToggleWish(boardgame.id)}
-              className={`right-16 ${cardButtonClass}`}
+              className={`${cardButtonClass} ${compact ? "right-[3.25rem] top-2 !h-9 !w-9 !text-xl" : "right-16 top-3"}`}
             />
           )}
         </li>

@@ -60,6 +60,7 @@ beforeEach(() => {
     this.setAttribute("open", "");
   };
   active = [];
+  localStorage.clear();
   collections = { u1: { 1: "Jens" }, u2: { 2: "Sam" }, u3: { 3: "Robin" } };
   wishlists = {};
   pushCollection = {};
@@ -254,6 +255,21 @@ test("loot een spel en laat de spellen voorbijrollen", async () => {
 
   await click("Gooi opnieuw");
   expect(screen.getByRole("dialog", { name: "Spel kiezen" })).toBeVisible();
+});
+
+test("onthoudt of je kleinere kaarten wilt", async () => {
+  await start({ friendships: [friend] });
+  expect(screen.getByText("Puzzelen")).toBeInTheDocument();
+  await click("Kleinere kaarten");
+  // Kleine kaarten tonen alleen naam, spelers en speelduur
+  expect(names()).toEqual(["Azul", "Catan"]);
+  expect(screen.queryByText("Puzzelen")).toBeNull();
+  expect(screen.getAllByText("20–30 min")).toHaveLength(2);
+
+  await act(async () => setUser(null));
+  await act(async () => setUser({ uid: "u1" }));
+  await click("Grotere kaarten");
+  expect(screen.getByText("Puzzelen")).toBeInTheDocument();
 });
 
 test("toont na scrollen een knop naar boven", async () => {

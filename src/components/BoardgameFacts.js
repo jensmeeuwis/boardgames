@@ -10,6 +10,7 @@ import { formatRange } from "../utils/boardgames";
 export default function BoardgameFacts({
   boardgame,
   className = "",
+  compact, // alleen spelers en speelduur
   wrap, // toon lange teksten helemaal in plaats van afgekort
 }) {
   const { minPlayers, maxPlayers, minDuration, maxDuration } = boardgame;
@@ -30,15 +31,29 @@ export default function BoardgameFacts({
       icon: IoGameControllerOutline,
       value: boardgame.gamemode,
     },
-    { label: "Locatie", icon: IoHomeOutline, value: boardgame.locations.join(", ") },
-  ].filter(({ value }) => value);
+    {
+      label: "Locatie",
+      icon: IoHomeOutline,
+      value: boardgame.locations.join(", "),
+    },
+  ]
+    .slice(0, compact ? 2 : undefined)
+    .filter(({ value }) => value);
 
   return (
-    <dl className={`grid grid-cols-2 gap-x-3 gap-y-2 text-sm ${className}`}>
+    <dl
+      className={`${compact ? "flex flex-wrap gap-x-3 gap-y-1 text-xs" : "grid grid-cols-2 gap-x-3 gap-y-2 text-sm"} ${className}`}
+    >
       {facts.map(({ label, icon: Icon, value }) => (
-        <div key={label} className="flex min-w-0 items-center gap-2">
+        <div
+          key={label}
+          className={`flex min-w-0 items-center ${compact ? "gap-1" : "gap-2"}`}
+        >
           <dt className="shrink-0" title={label}>
-            <Icon aria-hidden="true" className="h-5 w-5 text-[#9dbaf0]" />
+            <Icon
+              aria-hidden="true"
+              className={`text-[#9dbaf0] ${compact ? "h-4 w-4" : "h-5 w-5"}`}
+            />
             <span className="sr-only">{label}</span>
           </dt>
           <dd
