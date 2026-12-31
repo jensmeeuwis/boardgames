@@ -1,153 +1,111 @@
-import React, { useEffect, useState } from "react";
-import { IoGameControllerOutline } from "react-icons/io5";
-import { HiOutlineUsers } from "react-icons/hi2";
-import { BsHouse } from "react-icons/bs";
-import { IoMdStopwatch } from "react-icons/io";
-import BoardgameModal from "./BoardgameModal";
-import { auth } from "../config/firebase";
-import { motion, AnimatePresence } from "motion/react";
-import { HiOutlineArrowUp } from "react-icons/hi";
+import React from "react";
+import BoardgameImage from "./BoardgameImage";
+import BoardgameFacts from "./BoardgameFacts";
+import CategoryTags from "./CategoryTags";
+import FavoriteButton from "./FavoriteButton";
+import VoteButton from "./VoteButton";
+import WishlistButton from "./WishlistButton";
+
+const cardButtonClass =
+  "absolute shadow-lg shadow-black/40 duration-300 group-hover:-translate-y-1 motion-reduce:transform-none";
+
+// Zoveel kolommen als er passen, dus ook meer als de filters zijn ingeklapt
+const getGridClass = (compact) =>
+  compact
+    ? "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-4"
+    : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-6";
+
+export function BoardgameListSkeleton({ compact }) {
+  return (
+    <div
+      className={getGridClass(compact)}
+      role="status"
+      aria-label="Bordspellen laden"
+    >
+      {Array.from({ length: 8 }, (_, i) => (
+        <div
+          key={i}
+          className={`animate-pulse rounded-2xl bg-button motion-reduce:animate-none ${compact ? "h-64" : "h-[30rem]"}`}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function BoardgameList({
   boardgames,
-  onDeleteBoardgame,
-  adminUsers,
-  randomBoardgame,
-  currentUserRole,
+  compact, // kleinere kaarten met alleen het belangrijkste
+  favorites,
+  onToggleFavorite,
+  isMine, // (spel-id) => heb je het spel zelf
+  isWished,
+  onToggleWish,
+  getVote, // (spel) => eigenschappen voor VoteButton, alleen in een groep
+  onSelect,
 }) {
-  const [isResized, setIsResized] = useState(false);
-  const [resizedBoardgame, setResizedBoardgame] = useState(null);
-  const [selectedId, setSelectedId] = useState(null);
-
-  const resizeBoardgame = (id) => () => {
-    const boardgame = boardgames.find((boardgame) => boardgame.id === id);
-    setResizedBoardgame(boardgame);
-    setIsResized(!isResized);
-  };
-
-  const goToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  };
-
   return (
-    <div className="max-w-7xl mx-auto">
-      <button
-        className="fixed z-40 top-24 right-8 bg-button border border-border hover:bg-border transition duration-300 rounded-full w-16 h-16 flex items-center justify-center"
-        onClick={() => goToTop()}
-      >
-        <HiOutlineArrowUp />
-      </button>
-      {/* <AnimatePresence initial={false}>
-        {isResized && (
-          <motion.div
-            key="modal"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+    <ul className={getGridClass(compact)}>
+      {boardgames.map((boardgame) => (
+        <li key={boardgame.id} className="card-in group relative">
+          <button
+            type="button"
+            onClick={() => onSelect(boardgame.id)}
+            className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-button text-left shadow-lg shadow-black/30 outline-none transition duration-300 group-hover:-translate-y-1 group-hover:shadow-2xl group-hover:shadow-black/50 focus-visible:ring-2 focus-visible:ring-white motion-reduce:transform-none"
           >
-            <BoardgameModal
-              resizeBoardgame={resizeBoardgame}
-              resizedBoardgame={resizedBoardgame}
+            <BoardgameImage
+              src={boardgame.imageUrl}
+              alt=""
+              className="aspect-square w-full"
             />
-          </motion.div>
-        )}
-      </AnimatePresence> */}
-      <h1 className="mb-5">Aantal resultaten: {boardgames.length}</h1>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 ">
-        <AnimatePresence initial={false}>
-          {(randomBoardgame.length > 0 ? randomBoardgame : boardgames).map(
-            (boardgame) => (
-              <motion.div
-                key={boardgame.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-                transition={{ duration: 0.2 }}
-                whileHover={{ scale: 1.05, cursor: "pointer" }}
-                layoutId={boardgame.id}
-                // onClick={() => setSelectedId(boardgame.id)}
+            <div
+              className={`flex w-full flex-1 flex-col ${compact ? "gap-1.5 p-3" : "gap-3 p-5"}`}
+            >
+              <h2
+                className={`line-clamp-2 font-semibold ${compact ? "text-base leading-snug" : "text-xl"}`}
               >
-                <div
-                  className="rounded-md overflow-hidden shadow-gray-950 shadow-lg duration-300 flex flex-col h-full"
-                  // onClick={resizeBoardgame(boardgame.id)}
-                >
-                  {boardgame.imageUrl && (
-                    <div className="aspect-square">
-                      <img
-                        src={boardgame.imageUrl}
-                        alt={boardgame.name}
-                        className="object-cover w-full h-full"
-                      />
-                    </div>
-                  )}
-                  <div className="flex-1 p-4 flex flex-col">
-                    <h1 className="text-xl font-semibold mb-4 line-clamp-2">
-                      {boardgame.name}
-                    </h1>
-
-                    <ul className="flex gap-2 mb-4 flex-wrap">
-                      {Object.entries(boardgame.category).map(
-                        ([category, value]) =>
-                          value && (
-                            <li
-                              key={category}
-                              className="text-xs bg-blue-200 text-blue-800 py-1 px-2 rounded-full"
-                            >
-                              {value}
-                            </li>
-                          )
-                      )}
-                    </ul>
-
-                    <div className="flex-grow"></div>
-
-                    <div className="flex flex-col gap-2 text-gray-300">
-                      <div className="flex">
-                        <HiOutlineUsers className="w-6 h-6" />
-                        <p className="ml-2">
-                          {boardgame.minPlayers === boardgame.maxPlayers
-                            ? boardgame.minPlayers
-                            : `${boardgame.minPlayers}-${boardgame.maxPlayers}`}
-                        </p>
-                      </div>
-                      <div className="flex">
-                        <BsHouse className="w-6 h-6" />
-                        <p className="ml-2">{boardgame.location}</p>
-                      </div>
-
-                      <div className="flex">
-                        <IoMdStopwatch className="w-6 h-6" />
-                        <p className="ml-2">
-                          {boardgame.minDuration === boardgame.maxDuration
-                            ? boardgame.minDuration
-                            : `${boardgame.minDuration}-${boardgame.maxDuration}`}
-                        </p>
-                      </div>
-                      <div className="flex">
-                        <IoGameControllerOutline className="w-6 h-6" />
-                        <p className="ml-2">{boardgame.gamemode}</p>
-                      </div>
-                    </div>
-                    {(currentUserRole === "admin" ||
-                      auth.currentUser.uid === boardgame.userId) && (
-                      <button
-                        className="w-full mt-4 text-white text-lg p-2 rounded-lg bg-button hover:bg-border border border-border transition duration-300"
-                        onClick={() => onDeleteBoardgame(boardgame.id)}
-                      >
-                        Verwijder
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
-            )
+                {boardgame.name}
+              </h2>
+              {!compact && (
+                <CategoryTags categories={boardgame.category} max={4} />
+              )}
+              <BoardgameFacts
+                boardgame={boardgame}
+                compact={compact}
+                className={compact ? "mt-auto" : "mt-auto pt-2"}
+              />
+            </div>
+          </button>
+          {getVote && (
+            <VoteButton
+              {...getVote(boardgame)}
+              className={`${cardButtonClass} ${compact ? "left-2 top-2 !h-9 !min-w-[2.25rem] !px-2" : "left-3 top-3"}`}
+            />
           )}
-        </AnimatePresence>
-      </div>
-    </div>
+          <FavoriteButton
+            name={boardgame.name}
+            isFavorite={favorites.includes(boardgame.id)}
+            onToggle={() => onToggleFavorite(boardgame.id)}
+            className={`${cardButtonClass} ${compact ? "right-2 top-2 !h-9 !w-9 !text-xl" : "right-3 top-3"}`}
+          />
+          {!isMine(boardgame.id) && (
+            <WishlistButton
+              name={boardgame.name}
+              isWished={isWished(boardgame.id)}
+              onToggle={() => onToggleWish(boardgame.id)}
+              className={`${cardButtonClass} ${
+                !compact
+                  ? "right-16 top-3"
+                  : `!h-9 !w-9 !text-xl ${
+                      // Naast het duimpje is er geen plek, dus dan onder de ster
+                      getVote
+                        ? "right-2 top-[3.25rem]"
+                        : "right-[3.25rem] top-2"
+                    }`
+              }`}
+            />
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
