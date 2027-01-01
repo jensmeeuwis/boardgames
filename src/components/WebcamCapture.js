@@ -54,7 +54,7 @@ export default function WebcamCapture({ onCapture, onError, onClose }) {
         muted
         onLoadedData={() => setReady(true)}
         aria-label="Beeld van je camera"
-        className="aspect-video w-full rounded-lg bg-black object-contain"
+        className="aspect-video w-full rounded-xl bg-black object-contain"
       />
       <div className="flex gap-2">
         <SmallButton primary disabled={!ready} onClick={capture}>

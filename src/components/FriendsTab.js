@@ -5,14 +5,22 @@ import {
   removeFriendship,
   sendFriendRequest,
 } from "../api/friends";
+import { buttonClass } from "./buttonStyles";
 import Field from "./Field";
+import { PersonList, PersonRow } from "./PersonList";
 import SmallButton from "./SmallButton";
 
 const fail = (userMessage) => {
   throw Object.assign(new Error(userMessage), { userMessage });
 };
 
-export default function FriendsTab({ profile, friendships, run, busy }) {
+export default function FriendsTab({
+  profile,
+  friendships,
+  photos,
+  run,
+  busy,
+}) {
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState("");
   const [confirmId, setConfirmId] = useState(null);
@@ -49,7 +57,7 @@ export default function FriendsTab({ profile, friendships, run, busy }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={handleAdd} className="flex items-end gap-3">
+      <form onSubmit={handleAdd} className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <Field
             id="friend-code"
@@ -64,7 +72,7 @@ export default function FriendsTab({ profile, friendships, run, busy }) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-[#355EA9] px-4 py-3 font-medium transition hover:bg-[#4270c4] disabled:opacity-60"
+          className={`shrink-0 ${buttonClass("primary")}`}
         >
           Voeg toe
         </button>
@@ -77,11 +85,12 @@ export default function FriendsTab({ profile, friendships, run, busy }) {
 
       {incoming.length > 0 && (
         <section>
-          <h3 className="mb-2 font-semibold">Verzoeken aan jou</h3>
-          <ul className="flex flex-col gap-3">
+          <h3 className="mb-2 text-sm font-medium text-gray-200">
+            Verzoeken aan jou
+          </h3>
+          <PersonList>
             {incoming.map(({ id, name }) => (
-              <li key={id} className="flex items-center gap-2">
-                <span className="mr-auto min-w-0 truncate">{name}</span>
+              <PersonRow key={id} name={name}>
                 <SmallButton
                   primary
                   disabled={busy}
@@ -95,24 +104,23 @@ export default function FriendsTab({ profile, friendships, run, busy }) {
                 >
                   Weiger
                 </SmallButton>
-              </li>
+              </PersonRow>
             ))}
-          </ul>
+          </PersonList>
         </section>
       )}
 
       <section>
-        <h3 className="mb-2 font-semibold">Vrienden</h3>
+        <h3 className="mb-2 text-sm font-medium text-gray-200">Vrienden</h3>
         {friends.length === 0 && (
           <p className="text-gray-300">
             Je hebt nog geen vrienden toegevoegd. Deel je code of vul die van
             een ander in.
           </p>
         )}
-        <ul className="flex flex-col gap-3">
-          {friends.map(({ id, name }) => (
-            <li key={id} className="flex items-center gap-2">
-              <span className="mr-auto min-w-0 truncate">{name}</span>
+        <PersonList>
+          {friends.map(({ id, friendId, name }) => (
+            <PersonRow key={id} name={name} photo={photos[friendId]}>
               {confirmId === id ? (
                 <>
                   <SmallButton
@@ -130,27 +138,28 @@ export default function FriendsTab({ profile, friendships, run, busy }) {
                   Verwijder
                 </SmallButton>
               )}
-            </li>
+            </PersonRow>
           ))}
-        </ul>
+        </PersonList>
       </section>
 
       {outgoing.length > 0 && (
         <section>
-          <h3 className="mb-2 font-semibold">Wacht op antwoord</h3>
-          <ul className="flex flex-col gap-3">
+          <h3 className="mb-2 text-sm font-medium text-gray-200">
+            Wacht op antwoord
+          </h3>
+          <PersonList>
             {outgoing.map(({ id, name }) => (
-              <li key={id} className="flex items-center gap-2">
-                <span className="mr-auto min-w-0 truncate">{name}</span>
+              <PersonRow key={id} name={name}>
                 <SmallButton
                   disabled={busy}
                   onClick={() => run(() => removeFriendship(id))}
                 >
                   Trek in
                 </SmallButton>
-              </li>
+              </PersonRow>
             ))}
-          </ul>
+          </PersonList>
         </section>
       )}
     </div>

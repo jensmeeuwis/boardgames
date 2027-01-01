@@ -18,7 +18,7 @@ export default function VoteButton({
       aria-label={`Stem op ${name}, ${count} ${count === 1 ? "stem" : "stemmen"}`}
       title={isVoted ? "Haal je stem weg" : "Stem op dit spel"}
       className={`flex h-11 min-w-[2.75rem] shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xl transition ${
-        isVoted ? "bg-[#4270c4]" : "bg-button hover:bg-border"
+        isVoted ? "!bg-primary-hover" : "bg-button hover:bg-border"
       } ${className}`}
     >
       <Icon aria-hidden="true" />

@@ -9,7 +9,7 @@ export default function PasswordField({ id, label, ...props }) {
 
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-gray-200">
         {label}
       </label>
       <div className="relative">

@@ -26,6 +26,39 @@ const drawImage = (bitmap, { size, quality }) => {
   return canvas.toDataURL("image/jpeg", quality);
 };
 
+// Een profielfoto is klein en vierkant: het midden van de foto
+const AVATAR_SIZE = 192;
+const AVATAR_QUALITY = 0.8;
+
+export const imageToAvatar = async (file) => {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const side = Math.min(bitmap.width, bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = AVATAR_SIZE;
+    canvas.height = AVATAR_SIZE;
+
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff"; // JPEG kent geen transparantie
+    context.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
+    context.imageSmoothingQuality = "high";
+    context.drawImage(
+      bitmap,
+      (bitmap.width - side) / 2,
+      (bitmap.height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      AVATAR_SIZE,
+      AVATAR_SIZE
+    );
+    return canvas.toDataURL("image/jpeg", AVATAR_QUALITY);
+  } finally {
+    bitmap.close();
+  }
+};
+
 export const imageToDataUrl = async (file) => {
   const bitmap = await createImageBitmap(file);
   try {

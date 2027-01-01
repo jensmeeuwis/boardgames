@@ -52,6 +52,7 @@ let pushFriendships;
 let pushGroups;
 let collections; // wie heeft welk spel
 let wishlists;
+let photos;
 let pushCollection;
 let pushCatalog;
 let stopCatalog;
@@ -65,6 +66,7 @@ beforeEach(() => {
   localStorage.clear();
   collections = { u1: { 1: "Jens" }, u2: { 2: "Sam" }, u3: { 3: "Robin" } };
   wishlists = {};
+  photos = {};
   pushCollection = {};
   boardgamesApi.MAX_IDS = 30;
   stopCatalog = jest.fn();
@@ -84,7 +86,7 @@ beforeEach(() => {
   boardgamesApi.subscribeToCollection.mockImplementation((owner, onChange) => {
     active.push(owner);
     pushCollection[owner] = (owned, wishlist = {}) =>
-      onChange({ games: owned, wishlist });
+      onChange({ games: owned, wishlist, photo: photos[owner] });
     pushCollection[owner](collections[owner], wishlists[owner]);
     return () => {
       active = active.filter((id) => id !== owner);
@@ -390,6 +392,44 @@ test("voegt een vriend toe met een code", async () => {
   expect(friendsApi.findUserByCode).toHaveBeenCalledWith("WXYZ2345");
   expect(friendsApi.sendFriendRequest).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("status")).toHaveTextContent("Robin");
+});
+
+test("toont profielfoto's en laat je de eigen foto wijzigen en verwijderen", async () => {
+  photos = { u2: "data:sam" };
+  await start({ friendships: [friend] });
+  const sources = (element) =>
+    [...element.querySelectorAll("img")].map((img) => img.getAttribute("src"));
+  const button = screen.getByRole("button", { name: "Profiel" });
+  expect(button).toHaveTextContent("J");
+  await click("Profiel");
+  const dialog = screen.getByRole("dialog");
+  expect(sources(dialog)).toEqual(["data:sam"]);
+  expect(screen.queryByText("Foto verwijderen")).toBeNull();
+
+  imagesApi.imageToAvatar.mockResolvedValue("data:jens");
+  const file = new File(["x"], "ik.png", { type: "image/png" });
+  await act(async () =>
+    fireEvent.change(screen.getByLabelText("Profielfoto"), {
+      target: { files: [file] },
+    })
+  );
+  expect(usersApi.setPhoto).toHaveBeenCalledWith("u1", "data:jens");
+
+  photos.u1 = "data:jens";
+  await act(async () => pushCollection.u1(collections.u1));
+  expect(sources(button)).toEqual(["data:jens"]);
+  await click("Foto verwijderen");
+  expect(usersApi.setPhoto).toHaveBeenLastCalledWith("u1", null);
+
+  jest.spyOn(console, "error").mockImplementation(() => {});
+  imagesApi.imageToAvatar.mockRejectedValue(new Error("kapot"));
+  await act(async () =>
+    fireEvent.change(screen.getByLabelText("Profielfoto"), {
+      target: { files: [file] },
+    })
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("niet gelezen");
+  console.error.mockRestore();
 });
 
 test("alleen de eigenaar van een groep kan leden beheren", async () => {

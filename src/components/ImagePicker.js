@@ -1,11 +1,9 @@
 import React, { useRef, useState } from "react";
 import { IoCameraOutline, IoCloudUploadOutline } from "react-icons/io5";
 import { imageToDataUrl } from "../api/images";
+import { buttonClass } from "./buttonStyles";
 import BoardgameImage from "./BoardgameImage";
 import WebcamCapture from "./WebcamCapture";
-
-const buttonClass =
-  "flex items-center justify-center gap-2 rounded-lg border border-border bg-button px-3 py-2.5 text-sm transition hover:bg-border disabled:opacity-60";
 
 const isTouchDevice = () =>
   Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
@@ -51,7 +49,7 @@ export default function ImagePicker({
 
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 text-sm font-medium">Foto</legend>
+      <legend className="mb-2 text-sm font-medium text-gray-200">Foto</legend>
       <input
         ref={uploadRef}
         type="file"
@@ -90,14 +88,14 @@ export default function ImagePicker({
           <BoardgameImage
             src={src}
             alt="Voorbeeld van de foto"
-            className="h-32 w-32 shrink-0 self-center rounded-lg"
+            className="h-32 w-32 shrink-0 self-center rounded-xl"
           />
           <div className="grid min-w-0 flex-1 gap-2">
             <button
               type="button"
               onClick={openCamera}
               disabled={loading}
-              className={buttonClass}
+              className={buttonClass()}
             >
               <IoCameraOutline aria-hidden="true" className="text-lg" />
               Maak een foto
@@ -106,7 +104,7 @@ export default function ImagePicker({
               type="button"
               onClick={() => uploadRef.current.click()}
               disabled={loading}
-              className={buttonClass}
+              className={buttonClass()}
             >
               <IoCloudUploadOutline aria-hidden="true" className="text-lg" />
               Uploaden

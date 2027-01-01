@@ -29,6 +29,7 @@ export default function Dropdown({
   id,
   label,
   hideLabel, // alleen voor schermlezers
+  translucent, // laat de achtergrond doorschijnen, voor op het verloop
   inline, // zet het label naast de knop in plaats van erboven
   text,
   placeholder,
@@ -126,8 +127,8 @@ export default function Dropdown({
           hideLabel
             ? "sr-only"
             : inline
-            ? "shrink-0 text-gray-300"
-            : "mb-2 text-sm font-medium"
+            ? "shrink-0 text-sm text-gray-300 max-sm:sr-only"
+            : "mb-1.5 text-sm font-medium text-gray-200"
         }
       >
         {label}
@@ -142,7 +143,9 @@ export default function Dropdown({
           aria-controls={`${id}-options`}
           aria-labelledby={`${id}-label ${id}`}
           onClick={() => setOpen(!open)}
-          className={`${inputClass} flex items-center gap-2 text-left`}
+          className={`${inputClass} flex items-center gap-2 text-left ${
+            translucent ? "!bg-page/50" : ""
+          }`}
         >
           <span
             className={`min-w-0 flex-1 truncate ${text ? "" : "text-gray-400"}`}
@@ -151,7 +154,7 @@ export default function Dropdown({
           </span>
           <IoChevronDown
             aria-hidden="true"
-            className={`shrink-0 transition ${
+            className={`shrink-0 text-accent-light transition ${
               open !== position.openUp ? "rotate-180" : ""
             }`}
           />
@@ -166,7 +169,9 @@ export default function Dropdown({
               [position.openUp ? "bottom" : "top"]: `calc(100% + ${GAP}px)`,
               maxHeight: position.maxHeight,
             }}
-            className="absolute inset-x-0 z-10 overflow-y-auto overscroll-contain rounded-lg border border-border bg-button p-1 shadow-2xl shadow-black/60"
+            className={`absolute z-10 overflow-y-auto overscroll-contain rounded-xl border border-line bg-button p-1 shadow-2xl shadow-black/60 ${
+              inline ? "right-0 w-60 min-w-full" : "inset-x-0"
+            }`}
           >
             {children(close)}
           </div>

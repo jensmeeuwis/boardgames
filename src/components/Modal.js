@@ -23,7 +23,7 @@ export default function Modal({
       onClick={(e) => {
         if (closeOnBackdrop && e.target === dialogRef.current) onClose();
       }}
-      className={`modal m-auto max-h-[92dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl bg-[#1E203C] p-0 text-white shadow-2xl shadow-black/60 ${
+      className={`modal m-auto max-h-[92dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl bg-page p-0 text-white shadow-2xl shadow-black/60 ring-1 ring-white/10 ${
         wide ? "max-w-2xl md:max-w-4xl" : "max-w-2xl"
       }`}
     >
@@ -32,7 +32,7 @@ export default function Modal({
           type="button"
           onClick={onClose}
           aria-label="Sluiten"
-          className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-button text-2xl transition hover:bg-border"
+          className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-button/90 text-2xl text-gray-200 transition hover:text-white hover:bg-border"
         >
           <IoClose />
         </button>

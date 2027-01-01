@@ -17,7 +17,7 @@ const rollDice = () => [randomValue(), randomValue()];
 function Die({ value, rotate, delay = 0 }) {
   return (
     <motion.div
-      className="grid h-24 w-24 grid-cols-3 grid-rows-3 place-items-center rounded-2xl bg-[#f6f1e4] p-3 shadow-xl shadow-black/40"
+      className="grid h-24 w-24 grid-cols-3 grid-rows-3 place-items-center rounded-2xl bg-cream p-3 shadow-xl shadow-black/40"
       initial={false}
       animate={{ rotate }}
       transition={{ type: "spring", duration: 1.1, bounce: 0.25, delay }}
@@ -25,7 +25,7 @@ function Die({ value, rotate, delay = 0 }) {
       {Array.from({ length: 9 }, (_, i) => (
         <motion.span
           key={i}
-          className="h-4 w-4 rounded-full bg-[#1E203C]"
+          className="h-4 w-4 rounded-full bg-page"
           initial={false}
           animate={{ scale: pips[value].includes(i) ? 1 : 0 }}
           transition={{ duration: 0.25, delay: delay + 0.2 }}

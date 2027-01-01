@@ -5,10 +5,19 @@ import {
   deleteGroup,
   removeGroupMember,
 } from "../api/groups";
+import { buttonClass } from "./buttonStyles";
 import Field from "./Field";
+import { PersonList, PersonRow } from "./PersonList";
 import SmallButton from "./SmallButton";
 
-export default function GroupsTab({ profile, friends, groups, run, busy }) {
+export default function GroupsTab({
+  profile,
+  friends,
+  groups,
+  photos,
+  run,
+  busy,
+}) {
   const [name, setName] = useState("");
   const [confirmId, setConfirmId] = useState(null);
 
@@ -20,7 +29,7 @@ export default function GroupsTab({ profile, friends, groups, run, busy }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={handleCreate} className="flex items-end gap-3">
+      <form onSubmit={handleCreate} className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <Field
             id="group-name"
@@ -35,7 +44,7 @@ export default function GroupsTab({ profile, friends, groups, run, busy }) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-[#355EA9] px-4 py-3 font-medium transition hover:bg-[#4270c4] disabled:opacity-60"
+          className={`shrink-0 ${buttonClass("primary")}`}
         >
           Maak aan
         </button>
@@ -54,7 +63,11 @@ export default function GroupsTab({ profile, friends, groups, run, busy }) {
         );
 
         return (
-          <section key={group.id} aria-label={group.name}>
+          <section
+            key={group.id}
+            aria-label={group.name}
+            className="border-t border-line pt-5"
+          >
             <div className="mb-3 flex items-center gap-2">
               <h3 className="mr-auto min-w-0 truncate text-lg font-semibold">
                 {group.name}
@@ -84,14 +97,22 @@ export default function GroupsTab({ profile, friends, groups, run, busy }) {
               )}
             </div>
 
-            <ul className="flex flex-col gap-3">
+            <PersonList>
               {group.members.map((memberId) => (
-                <li key={memberId} className="flex items-center gap-2">
-                  <span className="mr-auto min-w-0 truncate">
-                    {memberId === profile.id
+                <PersonRow
+                  key={memberId}
+                  photo={photos[memberId]}
+                  name={
+                    memberId === profile.id
                       ? "Jij"
-                      : group.names[memberId] ?? "Onbekend"}
-                  </span>
+                      : group.names[memberId] ?? "Onbekend"
+                  }
+                  avatarName={
+                    memberId === profile.id
+                      ? profile.username
+                      : group.names[memberId]
+                  }
+                >
                   {isOwner && memberId !== profile.id && (
                     <SmallButton
                       disabled={busy}
@@ -102,9 +123,9 @@ export default function GroupsTab({ profile, friends, groups, run, busy }) {
                       Haal weg
                     </SmallButton>
                   )}
-                </li>
+                </PersonRow>
               ))}
-            </ul>
+            </PersonList>
 
             {isOwner && candidates.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
