@@ -17,6 +17,7 @@ import { resetVotes, setVote, subscribeToGroups } from "../api/groups";
 import { getAllUsers, setActiveGroup, setFavorite } from "../api/users";
 import useBoardgames from "../hooks/useBoardgames";
 import useCollections from "../hooks/useCollections";
+import ActiveFilters from "./ActiveFilters";
 import AdminPanel from "./AdminPanel";
 import BoardgameDetail from "./BoardgameDetail";
 import BoardgameForm from "./BoardgameForm";
@@ -187,26 +188,36 @@ export default function Home({ profile }) {
     if (!gamesById) return null;
 
     // Verzamel per spel bij wie het staat
-    const locations = new Map();
-    ownersKey.split(",").forEach((ownerId) =>
-      Object.entries(collections[ownerId]?.games ?? {}).forEach(
-        ([id, location]) => {
-          const others = locations.get(id) ?? [];
-          locations.set(id, [...new Set([...others, location])]);
-        }
-      )
-    );
+    const owners = new Map();
+    ownersKey.split(",").forEach((ownerId) => {
+      const { games = {}, photo } = collections[ownerId] ?? {};
+      Object.entries(games).forEach(([id, name]) =>
+        owners.set(id, [
+          ...(owners.get(id) ?? []),
+          { id: ownerId, name, photo },
+        ])
+      );
+    });
     const ids = wishlistOwner
       ? Object.keys(collections[wishlistOwner]?.wishlist ?? {})
       : showAll
         ? Object.keys(gamesById)
-        : [...locations.keys()];
+        : [...owners.keys()];
     return ids
       .filter((id) => gamesById[id]) // kan door een admin verwijderd zijn
-      .map((id) => ({
-        ...gamesById[id],
-        locations: locations.get(id) ?? gamesById[id].locations,
-      }));
+      .map((id) => {
+        const game = gamesById[id];
+        const gameOwners = owners.get(id) ?? [];
+        return {
+          ...game,
+          owners: gameOwners,
+          // Zonder eigenaar blijft de locatie van een oud spel staan
+          locations:
+            gameOwners.length > 0
+              ? [...new Set(gameOwners.map(({ name }) => name))]
+              : game.locations,
+        };
+      });
   }, [collections, gamesById, ownersKey, showAll, wishlistOwner]);
 
   // Profielfoto's van jezelf en iedereen van wie je de spellen ziet
@@ -468,6 +479,7 @@ export default function Home({ profile }) {
                     {toggleError}
                   </p>
                 )}
+                <ActiveFilters filters={filters} setFilters={setFilters} />
                 {group && boardgames.length > 0 && (
                   <VotePanel
                     key={group.id}

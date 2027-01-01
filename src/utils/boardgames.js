@@ -141,5 +141,36 @@ export const countActiveFilters = (filters) =>
   Object.values(filters).filter((value) => value === true || value.length > 0)
     .length;
 
+// Elk gekozen filter los, met de filters zoals ze zijn als je het weghaalt
+export const getActiveFilters = (filters) => {
+  const { players, minDuration, maxDuration } = filters;
+  const single = (key, label) =>
+    filters[key]
+      ? [{ id: key, label, without: { ...filters, [key]: EMPTY_FILTERS[key] } }]
+      : [];
+  const list = (key) =>
+    filters[key].map((value) => ({
+      id: `${key}-${value}`,
+      label: value,
+      without: {
+        ...filters,
+        [key]: filters[key].filter((other) => other !== value),
+      },
+    }));
+
+  return [
+    ...single(
+      "players",
+      `${players} ${players === "1" ? "speler" : "spelers"}`
+    ),
+    ...single("minDuration", `Vanaf ${minDuration} min`),
+    ...single("maxDuration", `Tot ${maxDuration} min`),
+    ...list("locations"),
+    ...list("gamemodes"),
+    ...list("categories"),
+    ...single("favorites", "Favorieten"),
+  ];
+};
+
 export const formatRange = (min, max) =>
   min === max || !max ? `${min}` : `${min}–${max}`;

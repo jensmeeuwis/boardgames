@@ -79,7 +79,7 @@ export default function BoardgameList({
                 boardgame={boardgame}
                 compact={compact}
                 divided={!compact}
-                className={compact ? "mt-auto" : "mt-auto"}
+                className="mt-auto"
               />
             </div>
           </button>

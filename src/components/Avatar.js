@@ -1,6 +1,7 @@
 import React from "react";
 
 const sizes = {
+  tiny: "h-6 w-6 rounded-full bg-primary text-[0.6875rem] text-white ring-2 ring-button",
   small: "h-9 w-9 rounded-lg bg-primary/50 text-base text-[#dbe7ff]",
   header: "h-11 w-11 rounded-xl bg-cream text-xl text-page",
   large: "h-16 w-16 rounded-2xl bg-cream text-3xl text-page",

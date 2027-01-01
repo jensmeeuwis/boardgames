@@ -61,7 +61,19 @@ export default function BoardgameDetail({
             className="h-72 w-full sm:h-96 md:absolute md:inset-0 md:h-full"
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-5 p-6 sm:p-8 md:pt-20">
+        <div className="relative isolate flex min-w-0 flex-col gap-5 overflow-hidden p-6 sm:p-8 md:pt-20">
+          {/* Zachte gloed in de kleuren van de doos, het sterkst naast de foto */}
+          {boardgame.imageUrl && (
+            <div aria-hidden="true" className="absolute inset-0 -z-10">
+              <img
+                src={boardgame.imageUrl}
+                alt=""
+                className="h-full w-full scale-150 object-cover opacity-50 blur-3xl saturate-150"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-page/40 to-page md:bg-gradient-to-r" />
+            </div>
+          )}
+
           <div className="flex items-start justify-between gap-4">
             <h2 className="min-w-0 break-words text-2xl font-semibold leading-tight sm:text-3xl">
               {boardgame.name}

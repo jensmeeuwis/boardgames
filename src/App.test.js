@@ -432,6 +432,30 @@ test("toont profielfoto's en laat je de eigen foto wijzigen en verwijderen", asy
   console.error.mockRestore();
 });
 
+test("toont actieve filters boven de lijst en wie een spel heeft", async () => {
+  photos = { u2: "data:sam" };
+  collections = { u1: { 1: "Jens", 2: "Jens" }, u2: { 2: "Sam" } };
+  await start({ friendships: [friend] });
+  const card = screen.getByRole("button", { name: /^Azul/ });
+  const images = [...card.querySelectorAll("dl img")];
+  expect(images.map((img) => img.getAttribute("src"))).toEqual(["data:sam"]);
+  expect(within(card).getByText("Jens, Sam")).toBeInTheDocument();
+
+  expect(screen.queryByRole("group", { name: "Actieve filters" })).toBeNull();
+  await change(screen.getByLabelText("Aantal spelers"), "3");
+  await click("Sam");
+  const bar = within(screen.getByRole("group", { name: "Actieve filters" }));
+  expect(bar.getByText("3 spelers")).toBeInTheDocument();
+  expect(names()).toEqual(["Azul"]);
+  await click("Wis filter Sam");
+  expect(names()).toEqual(["Azul", "Catan"]);
+  expect(screen.getByLabelText("Aantal spelers")).toHaveValue(3);
+  await click("Sam");
+  await click("Alles wissen");
+  expect(screen.queryByRole("group", { name: "Actieve filters" })).toBeNull();
+  expect(screen.getByLabelText("Aantal spelers")).toHaveValue(null);
+});
+
 test("alleen de eigenaar van een groep kan leden beheren", async () => {
   await start({
     friendships: [friend],
