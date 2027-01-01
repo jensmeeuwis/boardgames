@@ -4,7 +4,6 @@ import {
   IoFilter,
   IoSearch,
 } from "react-icons/io5";
-import { BsSortAlphaDown, BsSortAlphaUp } from "react-icons/bs";
 import {
   TbLayoutSidebarLeftCollapse,
   TbLayoutSidebarLeftExpand,
@@ -27,8 +26,6 @@ function FilterCount({ count }) {
 export default function Header({
   search,
   setSearch,
-  sortOrder,
-  setSortOrder,
   showFilters,
   toggleFilters,
   filtersCollapsed, // alleen op grote schermen
@@ -40,9 +37,6 @@ export default function Header({
   requestCount,
   onProfile,
 }) {
-  const ascending = sortOrder === "asc";
-  const sortLabel = ascending ? "Sorteer van Z naar A" : "Sorteer van A naar Z";
-
   const collapseLabel = filtersCollapsed
     ? "Filters uitklappen"
     : "Filters inklappen";
@@ -99,15 +93,6 @@ export default function Header({
       </div>
 
       <div className="flex items-center justify-end gap-1 sm:gap-2 md:flex-1">
-        <button
-          type="button"
-          onClick={() => setSortOrder(ascending ? "desc" : "asc")}
-          aria-label={sortLabel}
-          title={sortLabel}
-          className={iconButtonClass}
-        >
-          {ascending ? <BsSortAlphaDown /> : <BsSortAlphaUp />}
-        </button>
         <button
           type="button"
           onClick={onAdd}

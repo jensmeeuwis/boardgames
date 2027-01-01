@@ -28,11 +28,11 @@ const games = [
   }),
 ];
 
-const visible = (filters = {}, search = "", sortOrder = "asc") =>
+const visible = (filters = {}, search = "", sortBy = "name") =>
   getVisibleBoardgames(games, {
     filters: { ...EMPTY_FILTERS, ...filters },
     search,
-    sortOrder,
+    sortBy,
   }).map(({ name }) => name);
 
 test("zet oude gegevens om naar getallen en lijsten", () => {
@@ -42,8 +42,31 @@ test("zet oude gegevens om naar getallen en lijsten", () => {
 
 test("sorteert en zoekt", () => {
   expect(visible()).toEqual(["Azul", "Catan"]);
-  expect(visible({}, "", "desc")).toEqual(["Catan", "Azul"]);
+  expect(visible({}, "", "nameDesc")).toEqual(["Catan", "Azul"]);
   expect(visible({}, " CAT ")).toEqual(["Catan"]);
+});
+
+test("sorteert op spelmodus en locatie, met de titel als tweede", () => {
+  const make = (name, gamemode, locations = []) => ({
+    ...normalizeBoardgame(name, { name, gamemode }),
+    locations,
+  });
+  const list = [
+    make("A"), // zonder gegevens
+    make("D", "PvP", ["Sam", "Jens"]),
+    make("C", "Teams", ["Sam"]),
+    make("B", "PvP", ["Jens"]),
+  ];
+  const sorted = (sortBy) =>
+    getVisibleBoardgames(list, { filters: EMPTY_FILTERS, search: "", sortBy })
+      .map(({ name }) => name)
+      .join("");
+  expect(sorted("name")).toBe("ABCD");
+  expect(sorted("nameDesc")).toBe("DCBA");
+  expect(sorted("gamemode")).toBe("BDCA");
+  expect(sorted("location")).toBe("BDCA");
+  expect(sorted("gamemodeDesc")).toBe("CBDA");
+  expect(sorted("locationDesc")).toBe("CDBA");
 });
 
 test("filtert op spelers, tijd en keuzes", () => {

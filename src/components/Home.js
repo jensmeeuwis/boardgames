@@ -1,5 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BsGrid, BsGrid3X3Gap } from "react-icons/bs";
+import {
+  BsGrid,
+  BsGrid3X3Gap,
+  BsSortAlphaDown,
+  BsSortAlphaUp,
+} from "react-icons/bs";
 import { IoDice } from "react-icons/io5";
 import { logout } from "../api/auth";
 import {
@@ -36,6 +41,7 @@ import {
   EMPTY_FILTERS,
   getFilterOptions,
   getVisibleBoardgames,
+  SORT_OPTIONS,
 } from "../utils/boardgames";
 
 const COMPACT_KEY = "compactCards"; // onthoudt per apparaat hoe groot de kaarten zijn
@@ -51,7 +57,7 @@ export default function Home({ profile }) {
 
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [search, setSearch] = useState("");
-  const [sortOrder, setSortOrder] = useState("asc");
+  const [sortBy, setSortBy] = useState("name");
   const [compact, setCompact] = useState(
     () => localStorage.getItem(COMPACT_KEY) === "true"
   );
@@ -291,10 +297,10 @@ export default function Home({ profile }) {
       getVisibleBoardgames(boardgames ?? [], {
         filters,
         search,
-        sortOrder,
+        sortBy,
         favorites,
       }),
-    [boardgames, filters, search, sortOrder, favorites]
+    [boardgames, filters, search, sortBy, favorites]
   );
   const selectedBoardgame = boardgames?.find(({ id }) => id === selectedId);
 
@@ -389,8 +395,6 @@ export default function Home({ profile }) {
       <Header
         search={search}
         setSearch={setSearch}
-        sortOrder={sortOrder}
-        setSortOrder={setSortOrder}
         showFilters={showFilters}
         toggleFilters={() => setShowFilters(!showFilters)}
         filtersCollapsed={filtersCollapsed}
@@ -443,11 +447,12 @@ export default function Home({ profile }) {
                     aria-live="polite"
                   >
                     {visibleBoardgames.length}{" "}
-                    {visibleBoardgames.length === 1
-                      ? "bordspel"
-                      : "bordspellen"}
+                    <span className="max-sm:hidden">bord</span>
+                    {visibleBoardgames.length === 1 ? "spel" : "spellen"}
                   </p>
-                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+                  {/* Op mobiel lijnen de lijsten uit met dit blok, anders vallen ze
+                      links van het scherm */}
+                  <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:relative sm:flex-none">
                     <div className="min-w-0 flex-1">
                       <Select
                         id="scope"
@@ -458,6 +463,22 @@ export default function Home({ profile }) {
                         onChange={changeScope}
                       />
                     </div>
+                    <Select
+                      id="sort"
+                      label="Sorteer op"
+                      hideLabel
+                      inline
+                      icon={
+                        sortBy.endsWith("Desc") ? (
+                          <BsSortAlphaUp />
+                        ) : (
+                          <BsSortAlphaDown />
+                        )
+                      }
+                      options={SORT_OPTIONS}
+                      value={sortBy}
+                      onChange={setSortBy}
+                    />
                     <button
                       type="button"
                       onClick={toggleCompact}

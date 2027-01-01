@@ -37,6 +37,15 @@ export const EMPTY_FILTERS = {
   categories: [],
 };
 
+export const SORT_OPTIONS = [
+  { value: "name", label: "Titel A-Z" },
+  { value: "nameDesc", label: "Titel Z-A" },
+  { value: "gamemode", label: "Spelmodus A-Z" },
+  { value: "gamemodeDesc", label: "Spelmodus Z-A" },
+  { value: "location", label: "Locatie A-Z" },
+  { value: "locationDesc", label: "Locatie Z-A" },
+];
+
 const toList = (value) => {
   if (!value) return [];
   return (typeof value === "object" ? Object.values(value) : [value]).filter(
@@ -99,13 +108,39 @@ export const getUnownedGames = (boardgames, collections) => {
 const matchesAny = (selected, values) =>
   selected.length === 0 || selected.some((item) => values.includes(item));
 
+const compareNames = (a, b) => a.name.localeCompare(b.name, "nl");
+
+// Bij dezelfde spelmodus of locatie telt de titel. Spellen zonder komen achteraan
+const compareBy =
+  (getText, direction = 1) =>
+  (a, b) => {
+    const [textA, textB] = [getText(a), getText(b)];
+    return (
+      !textA - !textB ||
+      direction * textA.localeCompare(textB, "nl") ||
+      compareNames(a, b)
+    );
+  };
+
+const getGamemode = ({ gamemode }) => gamemode;
+const getLocations = ({ locations }) =>
+  [...locations].sort((a, b) => a.localeCompare(b, "nl")).join(", ");
+
+const COMPARE = {
+  name: compareNames,
+  nameDesc: (a, b) => compareNames(b, a),
+  gamemode: compareBy(getGamemode),
+  gamemodeDesc: compareBy(getGamemode, -1),
+  location: compareBy(getLocations),
+  locationDesc: compareBy(getLocations, -1),
+};
+
 export const getVisibleBoardgames = (
   boardgames,
-  { filters, search, sortOrder, favorites = [] }
+  { filters, search, sortBy = "name", favorites = [] }
 ) => {
   const query = search.trim().toLowerCase();
   const { players, minDuration, maxDuration } = filters;
-  const direction = sortOrder === "asc" ? 1 : -1;
 
   return boardgames
     .filter(
@@ -121,7 +156,7 @@ export const getVisibleBoardgames = (
         matchesAny(filters.gamemodes, [game.gamemode]) &&
         matchesAny(filters.categories, game.category)
     )
-    .sort((a, b) => direction * a.name.localeCompare(b.name, "nl"));
+    .sort(COMPARE[sortBy]);
 };
 
 export const getFilterOptions = (boardgames) => {

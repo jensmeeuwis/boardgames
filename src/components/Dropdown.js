@@ -30,7 +30,10 @@ export default function Dropdown({
   label,
   hideLabel, // alleen voor schermlezers
   translucent, // laat de achtergrond doorschijnen, voor op het verloop
-  inline, // zet het label naast de knop in plaats van erboven
+  // Zet het label naast de knop in plaats van erboven. Op mobiel lijnt de lijst
+  // dan uit met het blok eromheen, dus dat moet daar "relative" zijn
+  inline,
+  icon, // staat voor de tekst, en vervangt die als er weinig ruimte is
   text,
   placeholder,
   contentHeight,
@@ -133,7 +136,13 @@ export default function Dropdown({
       >
         {label}
       </p>
-      <div className={`relative ${inline ? "min-w-0 flex-1 sm:w-60" : ""}`}>
+      <div className={`${inline ? "sm:relative" : "relative"} ${
+          icon
+            ? "w-[2.875rem] xl:w-48"
+            : inline
+            ? "min-w-0 flex-1 sm:w-60"
+            : ""
+        }`}>
         <button
           ref={buttonRef}
           id={id}
@@ -142,13 +151,24 @@ export default function Dropdown({
           aria-expanded={open}
           aria-controls={`${id}-options`}
           aria-labelledby={`${id}-label ${id}`}
+          title={icon ? `${label}: ${text}` : undefined}
           onClick={() => setOpen(!open)}
           className={`${inputClass} flex items-center gap-2 text-left ${
             translucent ? "!bg-page/50" : ""
-          }`}
+          } ${icon ? "h-[2.875rem] max-xl:justify-center max-xl:!px-0" : ""}`}
         >
+          {icon && (
+            <span
+              aria-hidden="true"
+              className="shrink-0 text-xl text-accent-light"
+            >
+              {icon}
+            </span>
+          )}
           <span
-            className={`min-w-0 flex-1 truncate ${text ? "" : "text-gray-400"}`}
+            className={`min-w-0 flex-1 truncate ${
+              text ? "" : "text-gray-400"
+            } ${icon ? "max-xl:sr-only" : ""}`}
           >
             {text || placeholder}
           </span>
@@ -156,7 +176,7 @@ export default function Dropdown({
             aria-hidden="true"
             className={`shrink-0 text-accent-light transition ${
               open !== position.openUp ? "rotate-180" : ""
-            }`}
+            } ${icon ? "max-xl:hidden" : ""}`}
           />
         </button>
 
