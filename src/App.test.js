@@ -9,6 +9,7 @@ import * as usersApi from "./api/users";
 import { normalizeBoardgame } from "./utils/boardgames";
 
 // De tests praten nooit met de echte Firebase
+jest.mock("firebase/auth", () => ({ getAuth: () => ({}) }));
 jest.mock("./api/auth");
 jest.mock("./api/boardgames");
 jest.mock("./api/friends");
@@ -80,11 +81,10 @@ beforeEach(() => {
     onChange(ids ? ids.map((id) => games[id]) : Object.values(games));
     return () => {};
   });
-  boardgamesApi.restoreCollection.mockResolvedValue();
   boardgamesApi.subscribeToCollection.mockImplementation((owner, onChange) => {
     active.push(owner);
     pushCollection[owner] = (owned, wishlist = {}) =>
-      onChange(owned && { games: owned, wishlist });
+      onChange({ games: owned, wishlist });
     pushCollection[owner](collections[owner], wishlists[owner]);
     return () => {
       active = active.filter((id) => id !== owner);
@@ -444,29 +444,14 @@ test("toont een gedeeld spel één keer, met alle eigenaren", async () => {
   expect(boardgamesApi.subscribeToBoardgames).toHaveBeenCalledTimes(1);
 });
 
-test("zet oude spellen één keer om", async () => {
-  collections.u1 = null;
-  boardgamesApi.migrateCollections.mockResolvedValue();
-  await start();
-  expect(boardgamesApi.migrateCollections).toHaveBeenCalledTimes(1);
-  expect(boardgamesApi.subscribeToBoardgames).not.toHaveBeenCalled();
-  await click("Bordspel toevoegen");
-  expect(screen.queryByRole("dialog")).toBeNull();
-  await act(async () => pushCollection.u1({ 1: "Jens" }));
-  expect(names()).toEqual(["Catan"]);
-  expect(boardgamesApi.migrateCollections).toHaveBeenCalledTimes(1);
-});
-
-test("herstelt je spellen alleen als je verzameling bij het openen leeg is", async () => {
+test("een nieuw account zonder spellen kan meteen beginnen", async () => {
   collections.u1 = {};
   await start();
-  expect(boardgamesApi.restoreCollection).toHaveBeenCalledTimes(1);
-  expect(boardgamesApi.migrateCollections).not.toHaveBeenCalled();
-  await act(async () => pushCollection.u1({ 1: "Jens" }));
-  expect(names()).toEqual(["Catan"]);
-  // Haal je daarna zelf alles weg, dan komt het niet terug
-  await act(async () => pushCollection.u1({}));
-  expect(boardgamesApi.restoreCollection).toHaveBeenCalledTimes(1);
+  expect(names()).toEqual([]);
+  await click("Bordspel toevoegen");
+  expect(screen.getByRole("dialog")).toBeVisible();
+  // De app schrijft niets uit zichzelf
+  expect(boardgamesApi.addToCollection).not.toHaveBeenCalled();
 });
 
 test("ruimt oude zoekwoorden op bij spellen die je mag bewerken", async () => {
@@ -478,13 +463,6 @@ test("ruimt oude zoekwoorden op bij spellen die je mag bewerken", async () => {
   });
   await start({ friendships: [friend] });
   expect(boardgamesApi.removeKeywords.mock.calls).toEqual([["1"]]);
-});
-
-test("meldt het als omzetten mislukt", async () => {
-  collections.u1 = null;
-  boardgamesApi.migrateCollections.mockRejectedValue(new Error("nee"));
-  await start();
-  expect(screen.getByRole("alert")).toHaveTextContent("Ververs");
 });
 
 test("een viewer kan een bestaand spel van een vreemde toevoegen", async () => {

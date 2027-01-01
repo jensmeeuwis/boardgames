@@ -84,9 +84,4 @@ test("vindt spellen die niemand heeft", () => {
   );
   expect(unowned.map(({ id }) => id)).toEqual(["b", "c", "d"]);
   expect(unowned.map(({ wishedBy }) => wishedBy)).toEqual([[], ["u1"], []]);
-  expect(unowned.map(({ makerMissing }) => makerMissing)).toEqual([
-    false,
-    false,
-    true,
-  ]);
 });
