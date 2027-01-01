@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { subscribeToCollection } from "../api/boardgames";
 
 // Eén listener per eigenaar: { [eigenaar]: { games, wishlist } }.
-// Een ontbrekende eigenaar laadt nog; null betekent nog geen verzameling.
+// Een ontbrekende eigenaar laadt nog.
 export default function useCollections(ownerIds) {
   const [collections, setCollections] = useState({});
   const listeners = useRef(new Map());

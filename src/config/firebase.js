@@ -1,5 +1,6 @@
 import { initializeApp } from "firebase/app";
 import {
+  clearIndexedDbPersistence,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
@@ -24,5 +25,28 @@ export const db = initializeFirestore(app, {
     tabManager: persistentMultipleTabManager(),
   }),
 });
+
+const CACHE_KEY = "databaseCache";
+const CACHE_VERSION = "2"; // verhoog dit om bij iedereen de opslag te wissen
+const MAX_WAIT = 5000;
+
+// Wist zo nodig wat de browser van de database bewaart. Dat moet klaar zijn
+// voordat de app iets leest
+export const prepareCache = async () => {
+  if (localStorage.getItem(CACHE_KEY) === CACHE_VERSION) return;
+  try {
+    // Een ander tabblad kan het wissen tegenhouden; wacht daar niet eindeloos op
+    await Promise.race([
+      clearIndexedDbPersistence(db),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Clearing took too long")), MAX_WAIT)
+      ),
+    ]);
+    localStorage.removeItem("catalog"); // hoort bij de gewiste spellen
+    localStorage.setItem(CACHE_KEY, CACHE_VERSION);
+  } catch (error) {
+    console.error("Error clearing cache: ", error);
+  }
+};
 
 export default app;

@@ -5,8 +5,6 @@ import {
   addBoardgame,
   addToCollection,
   deleteBoardgame,
-  migrateCollections,
-  restoreCollection,
   removeFromCollection,
   removeKeywords,
   setWished,
@@ -144,34 +142,8 @@ export default function Home({ profile }) {
   const ownerIds = [...new Set([...friendIds, ...visibleOwners])];
   const collections = useCollections(ownerIds);
 
-  // Bestaande spellen worden één keer omgezet naar verzamelingen
-  const [migrationFailed, setMigrationFailed] = useState(false);
-  const needsMigration = collections[userId] === null && !migrationFailed;
-  useEffect(() => {
-    if (!needsMigration) return;
-    migrateCollections(profile).catch((error) => {
-      console.error("Error migrating boardgames: ", error);
-      setMigrationFailed(true);
-    });
-  }, [needsMigration, profile]);
-
-  // Is je verzameling bij het openen leeg, kijk dan één keer of er spellen
-  // van jou zijn die er bij het omzetten niet in gekomen zijn
-  const ownCollection = collections[userId];
-  const checkedRestore = useRef(false);
-  useEffect(() => {
-    if (!ownCollection || checkedRestore.current) return;
-    checkedRestore.current = true;
-    if (Object.keys(ownCollection.games).length > 0) return;
-    restoreCollection(profile).catch((error) =>
-      console.error("Error restoring boardgames: ", error)
-    );
-  }, [ownCollection, profile]);
-
   const collectionsLoaded =
-    friendships !== null &&
-    !needsMigration &&
-    ownerIds.every((id) => id in collections);
+    friendships !== null && ownerIds.every((id) => id in collections);
   const gamesById = useBoardgames(
     collectionsLoaded
       ? [
@@ -235,8 +207,7 @@ export default function Home({ profile }) {
       }));
   }, [collections, gamesById, ownersKey, showAll, wishlistOwner]);
 
-  // Pas toevoegen als je eigen verzameling er is, anders wordt die niet omgezet
-  const canAdd = boardgames !== null && Boolean(collections[userId]);
+  const canAdd = boardgames !== null;
   const me = { id: userId, name: username };
   const hasGame = (ownerId, gameId) =>
     gameId in (collections[ownerId]?.games ?? {});
@@ -442,12 +413,7 @@ export default function Home({ profile }) {
         <div className="min-w-0 flex-1">
           <main className="mx-auto max-w-[160rem] p-4 sm:p-8">
             <h1 className="sr-only">Bordspellen</h1>
-            {migrationFailed ? (
-              <p role="alert" className="py-16 text-center text-red-300">
-                Je spellen konden niet geladen worden. Ververs de pagina om het
-                opnieuw te proberen.
-              </p>
-            ) : !boardgames ? (
+            {!boardgames ? (
               <BoardgameListSkeleton compact={compact} />
             ) : (
               <>

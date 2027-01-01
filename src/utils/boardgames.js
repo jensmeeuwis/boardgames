@@ -82,10 +82,8 @@ export const searchByName = (boardgames, text) => {
 };
 
 // Spellen die in geen enkele verzameling staan, met wie ze op de wishlist heeft.
-// Zonder eigen verzameling is de maker nog niet omgezet, en kan die het nog hebben
 export const getUnownedGames = (boardgames, collections) => {
   const owned = new Set(collections.flatMap(({ games }) => Object.keys(games)));
-  const owners = new Set(collections.map(({ id }) => id));
 
   return boardgames
     .filter(({ id }) => !owned.has(id))
@@ -94,7 +92,6 @@ export const getUnownedGames = (boardgames, collections) => {
       wishedBy: collections
         .filter(({ wishlist }) => game.id in wishlist)
         .map(({ id }) => id),
-      makerMissing: Boolean(game.userId) && !owners.has(game.userId),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "nl"));
 };

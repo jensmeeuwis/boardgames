@@ -122,12 +122,6 @@ export default function UnownedGames({ users, onDelete }) {
                   Op de wishlist van {game.wishedBy.map(getName).join(", ")}
                 </p>
               )}
-              {game.makerMissing && (
-                <p className="text-sm text-[#f5c542]">
-                  De maker heeft nog geen verzameling en heeft dit spel
-                  misschien nog.
-                </p>
-              )}
             </div>
             {confirmId !== game.id ? (
               <div className="ml-auto">

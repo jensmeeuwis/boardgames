@@ -169,7 +169,7 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && (me() == userId || isAdmin())
         && request.resource.data.keys().hasOnly(['games', 'wishlist'])
-        && request.resource.data.games is map
+        && request.resource.data.get('games', {}) is map
         && request.resource.data.get('wishlist', {}) is map
         && request.resource.data.get('wishlist', {}).size() <= 2000;
     }
