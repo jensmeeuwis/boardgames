@@ -209,6 +209,11 @@ export default function Home({ profile }) {
       }));
   }, [collections, gamesById, ownersKey, showAll, wishlistOwner]);
 
+  // Profielfoto's van jezelf en iedereen van wie je de spellen ziet
+  const photos = Object.fromEntries(
+    Object.entries(collections).map(([id, { photo }]) => [id, photo])
+  );
+
   const canAdd = boardgames !== null;
   const me = { id: userId, name: username };
   const hasGame = (ownerId, gameId) =>
@@ -382,6 +387,7 @@ export default function Home({ profile }) {
         activeFilters={countActiveFilters(filters)}
         onAdd={() => canAdd && setForm({})}
         username={username}
+        photo={photos[userId]}
         requestCount={requestCount}
         onProfile={() => setShowProfile(true)}
       />
@@ -585,6 +591,7 @@ export default function Home({ profile }) {
           profile={profile}
           friendships={friendships ?? []}
           groups={groups}
+          photos={photos}
           onAdmin={
             role === "admin"
               ? () => {
@@ -606,6 +613,7 @@ export default function Home({ profile }) {
           userId={userId}
           users={allUsers}
           setUsers={setAllUsers}
+          photos={photos}
           onDeleteGame={handleDelete}
           onClose={() => setShowAdmin(false)}
         />

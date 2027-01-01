@@ -10,11 +10,11 @@ export function PersonList({ children }) {
   );
 }
 
-export function PersonRow({ name, avatarName = name, children }) {
+export function PersonRow({ name, avatarName = name, photo, children }) {
   return (
     <li className="flex flex-wrap items-center gap-2 px-3 py-2.5">
       <div className="mr-auto flex min-w-0 items-center gap-3">
-        <Avatar name={avatarName} />
+        <Avatar name={avatarName} photo={photo} />
         <span className="min-w-0 truncate">{name}</span>
       </div>
       {children}

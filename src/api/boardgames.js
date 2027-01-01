@@ -25,7 +25,7 @@ import { normalizeBoardgame } from "../utils/boardgames";
 
 // Een spel staat één keer in Boardgames. Wie het heeft, staat in Collections:
 // per gebruiker één document met { games: { [spel-id]: locatie } }, en als die
-// er is ook { wishlist: { [spel-id]: true } }.
+// er is ook { wishlist: { [spel-id]: true } } en { photo: profielfoto }.
 const boardgamesRef = collection(db, "Boardgames");
 const collectionsRef = collection(db, "Collections");
 
@@ -45,8 +45,8 @@ export const subscribeToCollection = (userId, onChange, onError) =>
     { includeMetadataChanges: true },
     (snapshot) => {
       if (snapshot.exists()) {
-        const { games = {}, wishlist = {} } = snapshot.data();
-        onChange({ games, wishlist });
+        const { games = {}, wishlist = {}, photo } = snapshot.data();
+        onChange({ games, wishlist, photo });
       }
       // Zonder verbinding weten we niet of hij echt ontbreekt
       else if (!snapshot.metadata.fromCache) {

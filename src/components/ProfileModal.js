@@ -1,5 +1,11 @@
-import React, { useState } from "react";
-import { IoLogOutOutline, IoShieldCheckmarkOutline } from "react-icons/io5";
+import React, { useRef, useState } from "react";
+import {
+  IoCamera,
+  IoLogOutOutline,
+  IoShieldCheckmarkOutline,
+} from "react-icons/io5";
+import { imageToAvatar } from "../api/images";
+import { setPhoto } from "../api/users";
 import Avatar from "./Avatar";
 import { buttonClass } from "./buttonStyles";
 import Modal from "./Modal";
@@ -12,6 +18,7 @@ export default function ProfileModal({
   profile,
   friendships,
   groups,
+  photos, // { [gebruiker]: foto }
   onAdmin, // alleen voor een admin: opent het adminpaneel
   onLogout,
   onClose,
@@ -20,6 +27,9 @@ export default function ProfileModal({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const photo = photos[profile.id];
+  const photoInput = useRef(null);
 
   const code = `${profile.friendCode.slice(0, 4)}-${profile.friendCode.slice(4)}`;
   const requestCount = friendships.filter(
@@ -42,6 +52,23 @@ export default function ProfileModal({
     }
   };
 
+  const handlePhoto = (e) => {
+    const [file] = e.target.files;
+    e.target.value = ""; // zo kun je dezelfde foto nog een keer kiezen
+    if (!file) return;
+    run(async () => {
+      let newPhoto;
+      try {
+        newPhoto = await imageToAvatar(file);
+      } catch (error) {
+        error.userMessage =
+          "Deze foto kan niet gelezen worden. Kies een JPG of PNG.";
+        throw error;
+      }
+      await setPhoto(profile.id, newPhoto);
+    });
+  };
+
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(code);
@@ -55,12 +82,53 @@ export default function ProfileModal({
     <Modal title="Profiel" onClose={onClose} closeOnBackdrop>
       <div className="flex flex-col gap-6 p-6 sm:p-8">
         <div className="flex items-center gap-4 pr-12">
-          <Avatar name={profile.username} size="large" />
+          {/* De knop ernaast doet hetzelfde, dus deze slaan schermlezers over */}
+          <button
+            type="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            disabled={busy}
+            onClick={() => photoInput.current.click()}
+            className="relative shrink-0 transition hover:brightness-110 disabled:opacity-60"
+          >
+            <Avatar name={profile.username} photo={photo} size="large" />
+            <span className="absolute -bottom-1.5 -right-1.5 grid h-7 w-7 place-items-center rounded-full bg-primary text-sm ring-2 ring-page">
+              <IoCamera />
+            </span>
+          </button>
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/*"
+            aria-label="Profielfoto"
+            onChange={handlePhoto}
+            className="hidden"
+          />
           <div className="min-w-0">
             <h2 className="truncate text-2xl font-semibold">
               {profile.username}
             </h2>
             <p className="text-gray-300">{getRoleName(profile.role)}</p>
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-accent-light">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => photoInput.current.click()}
+                className="underline-offset-4 hover:text-white hover:underline disabled:opacity-60"
+              >
+                {photo ? "Foto wijzigen" : "Foto toevoegen"}
+              </button>
+              {photo && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => run(() => setPhoto(profile.id, null))}
+                  className="underline-offset-4 hover:text-white hover:underline disabled:opacity-60"
+                >
+                  Foto verwijderen
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -106,6 +174,7 @@ export default function ProfileModal({
           <FriendsTab
             profile={profile}
             friendships={friendships}
+            photos={photos}
             run={run}
             busy={busy}
           />
@@ -114,6 +183,7 @@ export default function ProfileModal({
             profile={profile}
             friends={friendships.filter(({ accepted }) => accepted)}
             groups={groups}
+            photos={photos}
             run={run}
             busy={busy}
           />

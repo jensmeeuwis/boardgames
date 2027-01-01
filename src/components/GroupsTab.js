@@ -10,7 +10,14 @@ import Field from "./Field";
 import { PersonList, PersonRow } from "./PersonList";
 import SmallButton from "./SmallButton";
 
-export default function GroupsTab({ profile, friends, groups, run, busy }) {
+export default function GroupsTab({
+  profile,
+  friends,
+  groups,
+  photos,
+  run,
+  busy,
+}) {
   const [name, setName] = useState("");
   const [confirmId, setConfirmId] = useState(null);
 
@@ -94,6 +101,7 @@ export default function GroupsTab({ profile, friends, groups, run, busy }) {
               {group.members.map((memberId) => (
                 <PersonRow
                   key={memberId}
+                  photo={photos[memberId]}
                   name={
                     memberId === profile.id
                       ? "Jij"

@@ -13,6 +13,7 @@ export default function AdminPanel({
   userId,
   users,
   setUsers,
+  photos,
   onDeleteGame,
   onClose,
 }) {
@@ -125,7 +126,7 @@ export default function AdminPanel({
                     key={user.id}
                     className="flex flex-wrap items-center gap-3 rounded-xl bg-button p-3"
                   >
-                    <Avatar name={user.name} />
+                    <Avatar name={user.name} photo={photos[user.id]} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">
                         {user.name}

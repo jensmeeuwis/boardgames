@@ -3,12 +3,14 @@ import {
   arrayRemove,
   arrayUnion,
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
   limit,
   query,
   runTransaction,
+  setDoc,
   updateDoc,
   where,
 } from "firebase/firestore";
@@ -80,3 +82,12 @@ export const setFavorite = (userId, gameId, isFavorite) =>
 // De beveiligingsregels geven toegang tot de spellen van je gekozen groep
 export const setActiveGroup = (userId, groupId) =>
   updateDoc(doc(db, "Users", userId), { activeGroup: groupId });
+
+// Je foto staat in je verzameling: die lezen je vrienden toch al, dus hij kost
+// geen extra reads. null haalt de foto weg
+export const setPhoto = (userId, photo) =>
+  setDoc(
+    doc(db, "Collections", userId),
+    { photo: photo ?? deleteField() },
+    { merge: true }
+  );

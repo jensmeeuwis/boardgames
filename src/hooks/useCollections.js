@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { subscribeToCollection } from "../api/boardgames";
 
-// Eén listener per eigenaar: { [eigenaar]: { games, wishlist } }.
+// Eén listener per eigenaar: { [eigenaar]: { games, wishlist, photo } }.
 // Een ontbrekende eigenaar laadt nog.
 export default function useCollections(ownerIds) {
   const [collections, setCollections] = useState({});

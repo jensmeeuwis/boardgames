@@ -9,6 +9,7 @@ import {
   TbLayoutSidebarLeftCollapse,
   TbLayoutSidebarLeftExpand,
 } from "react-icons/tb";
+import Avatar from "./Avatar";
 import Logo from "./Logo";
 
 const iconButtonClass =
@@ -35,6 +36,7 @@ export default function Header({
   activeFilters,
   onAdd,
   username,
+  photo,
   requestCount,
   onProfile,
 }) {
@@ -124,9 +126,9 @@ export default function Header({
               : "Profiel"
           }
           title="Profiel"
-          className={`${iconButtonClass} bg-cream !text-xl font-bold text-page hover:bg-white`}
+          className={`${iconButtonClass} hover:brightness-110`}
         >
-          {username[0].toUpperCase()}
+          <Avatar name={username} photo={photo} size="header" />
           {requestCount > 0 && (
             <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-red-600 text-xs text-white">
               {requestCount}

@@ -161,14 +161,30 @@ service cloud.firestore {
 
     // Welke spellen iemand heeft en wil hebben:
     // { games: { [spel-id]: locatie }, wishlist: { [spel-id]: true } }
+    // Ook je profielfoto staat hier, want wie je spellen ziet mag die ook zien
     match /Collections/{userId} {
+      // Alleen een kleine foto in het document zelf, geen link naar buiten
+      function validPhoto() {
+        let photo = request.resource.data.get('photo', '');
+        return photo == '' || (photo is string
+          && photo.size() <= 40000
+          && photo[0:23] == 'data:image/jpeg;base64,');
+      }
+
+      // Ook een admin verandert de foto van een ander niet
+      function photoUnchanged() {
+        return request.resource.data.get('photo', '')
+          == (resource == null ? '' : resource.data.get('photo', ''));
+      }
+
       allow read: if signedIn() && (
         me() == userId || isFriend(userId) || sharesActiveGroup(userId)
       );
       allow read: if isAdmin();
       allow create, update: if signedIn()
         && (me() == userId || isAdmin())
-        && request.resource.data.keys().hasOnly(['games', 'wishlist'])
+        && request.resource.data.keys().hasOnly(['games', 'wishlist', 'photo'])
+        && (me() == userId ? validPhoto() : photoUnchanged())
         && request.resource.data.get('games', {}) is map
         && request.resource.data.get('wishlist', {}) is map
         && request.resource.data.get('wishlist', {}).size() <= 2000;

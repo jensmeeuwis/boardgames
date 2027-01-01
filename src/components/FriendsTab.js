@@ -14,7 +14,13 @@ const fail = (userMessage) => {
   throw Object.assign(new Error(userMessage), { userMessage });
 };
 
-export default function FriendsTab({ profile, friendships, run, busy }) {
+export default function FriendsTab({
+  profile,
+  friendships,
+  photos,
+  run,
+  busy,
+}) {
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState("");
   const [confirmId, setConfirmId] = useState(null);
@@ -113,8 +119,8 @@ export default function FriendsTab({ profile, friendships, run, busy }) {
           </p>
         )}
         <PersonList>
-          {friends.map(({ id, name }) => (
-            <PersonRow key={id} name={name}>
+          {friends.map(({ id, friendId, name }) => (
+            <PersonRow key={id} name={name} photo={photos[friendId]}>
               {confirmId === id ? (
                 <>
                   <SmallButton
