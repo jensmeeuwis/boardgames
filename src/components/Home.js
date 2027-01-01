@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BsGrid, BsGrid3X3Gap } from "react-icons/bs";
+import { IoDice } from "react-icons/io5";
 import { logout } from "../api/auth";
 import {
   addBoardgame,
@@ -21,6 +22,7 @@ import BoardgameDetail from "./BoardgameDetail";
 import BoardgameForm from "./BoardgameForm";
 import BoardgameList, { BoardgameListSkeleton } from "./BoardgameList";
 import Filters from "./Filters";
+import { buttonClass } from "./buttonStyles";
 import Header from "./Header";
 import ProfileModal from "./ProfileModal";
 import RandomReel from "./RandomReel";
@@ -367,7 +369,7 @@ export default function Home({ profile }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#1E203C] text-white">
+    <div className="min-h-screen bg-page text-white">
       <Header
         search={search}
         setSearch={setSearch}
@@ -389,9 +391,9 @@ export default function Home({ profile }) {
             achter die balk, zodat er geen kier tussen zit */}
         <aside
           id="filters"
-          className={`${showFilters ? "block" : "hidden"} ${
+          className={`${showFilters ? "flex" : "hidden"} ${
             filtersCollapsed ? "lg:invisible lg:-ml-80" : ""
-          } fixed inset-x-0 bottom-0 top-16 z-20 overflow-y-auto overscroll-contain bg-gradient-to-b from-button to-[#355EA9] p-6 pt-8 lg:sticky lg:inset-x-auto lg:p-5 lg:top-[4.5rem] lg:flex lg:h-[calc(100vh-4.5rem)] lg:flex-col lg:w-80 lg:shrink-0 lg:transition-[margin,visibility] lg:duration-300 motion-reduce:transition-none`}
+          } fixed inset-x-0 bottom-0 top-16 z-20 flex-col overflow-y-auto overscroll-contain bg-gradient-to-b from-button to-primary p-6 pt-8 lg:sticky lg:inset-x-auto lg:p-5 lg:top-[4.5rem] lg:flex lg:h-[calc(100vh-4.5rem)] lg:w-80 lg:shrink-0 lg:transition-[margin,visibility] lg:duration-300 motion-reduce:transition-none`}
         >
           <Filters
             filters={filters}
@@ -404,7 +406,7 @@ export default function Home({ profile }) {
           <button
             type="button"
             onClick={() => setShowFilters(false)}
-            className="mt-6 w-full rounded-lg bg-[#1E203C] px-4 py-3 lg:hidden"
+            className="mt-3 w-full shrink-0 rounded-xl bg-page px-4 py-3 font-medium lg:hidden"
           >
             Toon resultaten ({visibleBoardgames.length})
           </button>
@@ -418,9 +420,9 @@ export default function Home({ profile }) {
             ) : (
               <>
                 {/* Blijft tijdens het scrollen onder de zoekbalk staan */}
-                <div className="sticky top-[4.5rem] z-[15] -mx-4 -mt-4 mb-4 flex items-center justify-between gap-3 border-b border-border bg-[#1E203C] px-4 py-3 sm:-mx-8 sm:-mt-8 sm:mb-6 sm:px-8">
+                <div className="sticky top-[4.5rem] z-[15] -mx-4 -mt-4 mb-4 flex items-center justify-between gap-3 border-b border-line bg-page/95 px-4 py-2.5 backdrop-blur sm:-mx-8 sm:-mt-8 sm:mb-6 sm:px-8">
                   <p
-                    className="shrink-0 text-sm text-gray-300 sm:text-base"
+                    className="shrink-0 text-sm font-medium sm:text-base"
                     aria-live="polite"
                   >
                     {visibleBoardgames.length}{" "}
@@ -444,7 +446,7 @@ export default function Home({ profile }) {
                       onClick={toggleCompact}
                       aria-label={compactLabel}
                       title={compactLabel}
-                      className="grid h-[3.125rem] w-[3.125rem] shrink-0 place-items-center rounded-lg border border-border bg-button text-xl transition hover:bg-border"
+                      className="grid h-[2.875rem] w-[2.875rem] shrink-0 place-items-center rounded-xl border border-line bg-button text-xl text-accent-light transition hover:border-white/25 hover:bg-border"
                     >
                       {compact ? <BsGrid /> : <BsGrid3X3Gap />}
                     </button>
@@ -485,7 +487,10 @@ export default function Home({ profile }) {
                     onSelect={selectBoardgame}
                   />
                 ) : (
-                  <div className="py-16 text-center">
+                  <div className="mx-auto max-w-md py-20 text-center">
+                    <span className="mx-auto mb-5 grid h-20 w-20 place-items-center rounded-3xl bg-gradient-to-br from-button to-primary text-4xl text-white/80">
+                      <IoDice aria-hidden="true" />
+                    </span>
                     <p className="text-xl font-medium">
                       {boardgames.length > 0
                         ? "Geen spellen gevonden"
@@ -506,7 +511,7 @@ export default function Home({ profile }) {
                           setFilters(EMPTY_FILTERS);
                           setSearch("");
                         }}
-                        className="mt-4 rounded-lg border border-border bg-button px-5 py-3 transition hover:bg-border"
+                        className={`mt-5 ${buttonClass()}`}
                       >
                         Wis zoekopdracht en filters
                       </button>

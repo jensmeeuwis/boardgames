@@ -16,7 +16,7 @@ export default function VotePanel({
   return (
     <section
       aria-label="Stemmen"
-      className="mb-6 rounded-2xl border border-border bg-button/60 p-4 sm:p-5"
+      className="mb-6 rounded-2xl bg-button ring-1 ring-white/5 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -59,12 +59,12 @@ export default function VotePanel({
                 <button
                   type="button"
                   onClick={() => onSelect(boardgame.id)}
-                  className="flex w-full items-center gap-3 rounded-lg bg-[#1E203C] p-2 pr-3 text-left transition hover:bg-border"
+                  className="flex w-full items-center gap-3 rounded-xl bg-page p-2 pr-3 text-left transition hover:bg-border"
                 >
                   <BoardgameImage
                     src={boardgame.imageUrl}
                     alt=""
-                    className="h-12 w-12 shrink-0 rounded-md !text-2xl"
+                    className="h-12 w-12 shrink-0 rounded-lg !text-2xl"
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">
@@ -77,7 +77,9 @@ export default function VotePanel({
                       {voters.join(", ")}
                     </span>
                   </span>
-                  <span className="text-xl font-semibold">{voters.length}</span>
+                  <span className="grid h-8 min-w-[2rem] place-items-center rounded-full bg-primary/50 px-2 font-semibold text-[#dbe7ff]">
+                    {voters.length}
+                  </span>
                 </button>
               </li>
             ))}
@@ -87,7 +89,7 @@ export default function VotePanel({
         <button
           type="button"
           onClick={() => setShowAll(!showAll)}
-          className="mt-3 text-sm text-[#9dbaf0] underline"
+          className="mt-3 text-sm text-accent-light underline"
         >
           {showAll ? "Toon minder" : `Toon alle ${ranking.length} spellen`}
         </button>

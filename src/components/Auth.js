@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { login, register, sendPasswordReset } from "../api/auth";
 import { motion, AnimatePresence, MotionConfig } from "motion/react";
+import { buttonClass } from "./buttonStyles";
 import Dice from "./Dice";
 import Field from "./Field";
 import Logo from "./Logo";
@@ -108,19 +109,19 @@ export default function Auth({ onRegister }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-8 bg-gradient-to-b from-button to-[#355EA9] px-4 py-8 text-white">
+      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-8 bg-gradient-to-b from-button to-primary px-4 py-8 text-white">
         <h1 className="lg:hidden">
           <Logo className="text-4xl sm:text-5xl" />
         </h1>
 
         <motion.div
-          className="relative w-full max-w-md overflow-hidden rounded-3xl bg-[#1E203C] shadow-2xl shadow-black/50 lg:max-w-5xl"
+          className="relative w-full max-w-md overflow-hidden rounded-3xl bg-page shadow-2xl shadow-black/50 ring-1 ring-white/10 lg:max-w-5xl"
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
         >
           {/* Het formulier staat links bij inloggen en rechts bij registreren */}
-          <div className="grid min-h-[600px] lg:grid-cols-2">
+          <div className="grid lg:min-h-[600px] lg:grid-cols-2">
             <AnimatePresence mode="wait" initial={false}>
               <motion.form
                 key={title}
@@ -220,7 +221,7 @@ export default function Auth({ onRegister }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-2 w-full rounded-lg bg-[#355EA9] px-5 py-3 text-lg font-medium transition duration-200 hover:bg-[#4270c4] active:scale-[0.98] disabled:opacity-60"
+                  className={`mt-2 ${buttonClass("primary", "large")}`}
                 >
                   {loading ? "Even geduld..." : submitLabel}
                 </button>
@@ -260,7 +261,7 @@ export default function Auth({ onRegister }) {
             animate={{ x: showLogin ? "100%" : "0%" }}
             transition={slide}
           >
-            <div className="absolute inset-0 bg-gradient-to-b from-[#1E203C]/80 via-[#1E203C]/85 to-[#355EA9]/90" />
+            <div className="absolute inset-0 bg-gradient-to-b from-page/80 via-page/85 to-primary/90" />
 
             <div className="relative flex h-full flex-col items-center justify-between p-12 text-center">
               <h1>
@@ -289,7 +290,7 @@ export default function Auth({ onRegister }) {
                     type="button"
                     onClick={toggleForm}
                     disabled={loading}
-                    className="mt-6 rounded-lg border border-white/60 px-8 py-3 font-medium transition duration-200 hover:bg-white hover:text-[#1E203C]"
+                    className="mt-6 rounded-xl border border-white/60 px-8 py-3 font-medium transition duration-200 hover:bg-white hover:text-page"
                   >
                     {showLogin ? "Registreer" : "Login"}
                   </button>

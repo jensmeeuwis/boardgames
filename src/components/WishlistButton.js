@@ -8,7 +8,7 @@ export default function WishlistButton({ name, isWished, ...props }) {
       {...props}
       icon={IoGiftOutline}
       activeIcon={IoGift}
-      activeClass="text-[#9dbaf0]"
+      activeClass="text-accent-light"
       isActive={isWished}
       label={`Wishlist: ${name}`}
       title={isWished ? "Haal van mijn wishlist" : "Zet op mijn wishlist"}

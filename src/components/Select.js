@@ -48,13 +48,13 @@ function OptionList({ options, value, onSelect }) {
             role="option"
             aria-selected={optionValue === value}
             onClick={() => onSelect(optionValue)}
-            className="flex h-10 w-full items-center gap-3 rounded-md px-3 text-left outline-none transition hover:bg-border focus:bg-border"
+            className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left outline-none transition hover:bg-border focus:bg-border"
           >
             <span className="min-w-0 flex-1 truncate">{label}</span>
             {optionValue === value && (
               <IoCheckmark
                 aria-hidden="true"
-                className="shrink-0 text-lg text-[#9dbaf0]"
+                className="shrink-0 text-lg text-accent-light"
               />
             )}
           </button>

@@ -8,14 +8,12 @@ import {
 } from "react-icons/io5";
 import Modal from "./Modal";
 import BoardgameImage from "./BoardgameImage";
+import { buttonClass } from "./buttonStyles";
 import BoardgameFacts from "./BoardgameFacts";
 import CategoryTags from "./CategoryTags";
 import FavoriteButton from "./FavoriteButton";
 import VoteButton from "./VoteButton";
 import WishlistButton from "./WishlistButton";
-
-const buttonClass =
-  "flex items-center justify-center gap-2 rounded-lg border border-border bg-button px-4 py-2.5 transition hover:bg-border disabled:opacity-60";
 
 export default function BoardgameDetail({
   boardgame,
@@ -65,7 +63,7 @@ export default function BoardgameDetail({
         </div>
         <div className="flex min-w-0 flex-col gap-5 p-6 sm:p-8 md:pt-20">
           <div className="flex items-start justify-between gap-4">
-            <h2 className="min-w-0 break-words text-3xl font-semibold">
+            <h2 className="min-w-0 break-words text-2xl font-semibold leading-tight sm:text-3xl">
               {boardgame.name}
             </h2>
             <div className="flex shrink-0 gap-2">
@@ -84,13 +82,13 @@ export default function BoardgameDetail({
               />
             </div>
           </div>
-          <BoardgameFacts boardgame={boardgame} className="text-base" wrap />
+          <BoardgameFacts boardgame={boardgame} tiles />
           <CategoryTags categories={boardgame.category} />
           {wishedBy.length > 0 && (
             <p className="flex items-center gap-2 text-gray-200">
               <IoGiftOutline
                 aria-hidden="true"
-                className="shrink-0 text-xl text-[#9dbaf0]"
+                className="shrink-0 text-xl text-accent-light"
               />
               Op de wishlist van {wishedBy.join(", ")}
             </p>
@@ -103,7 +101,7 @@ export default function BoardgameDetail({
           )}
 
           {confirming ? (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-5">
               <p className="w-full">
                 {confirming === "remove"
                   ? `${boardgame.name} uit jouw spellen halen? Anderen die dit spel hebben, houden het gewoon.`
@@ -115,7 +113,7 @@ export default function BoardgameDetail({
                   run(confirming === "remove" ? onRemove : onDelete)
                 }
                 disabled={busy}
-                className="rounded-lg bg-red-700 px-4 py-2.5 transition hover:bg-red-600 disabled:opacity-60"
+                className={buttonClass("danger")}
               >
                 {busy ? "Verwijderen..." : "Ja, verwijder"}
               </button>
@@ -123,18 +121,18 @@ export default function BoardgameDetail({
                 type="button"
                 onClick={() => setConfirming(null)}
                 disabled={busy}
-                className={buttonClass}
+                className={buttonClass()}
               >
                 Annuleren
               </button>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-3 empty:hidden">
+            <div className="mt-auto flex flex-wrap gap-2 border-t border-line pt-5 empty:hidden">
               {onReroll && (
                 <button
                   type="button"
                   onClick={onReroll}
-                  className="flex items-center gap-2 rounded-lg bg-[#355EA9] px-4 py-2.5 font-medium transition hover:bg-[#4270c4]"
+                  className={buttonClass("primary")}
                 >
                   <IoDice aria-hidden="true" /> Gooi opnieuw
                 </button>
@@ -144,14 +142,18 @@ export default function BoardgameDetail({
                   type="button"
                   onClick={() => run(onAdd)}
                   disabled={busy}
-                  className={buttonClass}
+                  className={buttonClass(onReroll ? "secondary" : "primary")}
                 >
                   <IoAdd aria-hidden="true" className="text-xl" /> Ik heb deze
                   ook
                 </button>
               )}
               {canEdit && (
-                <button type="button" onClick={onEdit} className={buttonClass}>
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  className={buttonClass()}
+                >
                   <IoPencil aria-hidden="true" /> Bewerk
                 </button>
               )}
@@ -159,7 +161,7 @@ export default function BoardgameDetail({
                 <button
                   type="button"
                   onClick={() => setConfirming("remove")}
-                  className={buttonClass}
+                  className={buttonClass("quietDanger")}
                 >
                   <IoTrashOutline aria-hidden="true" /> Verwijder
                 </button>
@@ -168,7 +170,7 @@ export default function BoardgameDetail({
                 <button
                   type="button"
                   onClick={() => setConfirming("delete")}
-                  className={buttonClass}
+                  className={buttonClass("quietDanger")}
                 >
                   <IoTrashOutline aria-hidden="true" /> Verwijder voor iedereen
                 </button>

@@ -7,7 +7,7 @@ export default function BoardgameImage({ src, alt, className = "" }) {
   if (!src || src === failedSrc) {
     return (
       <div
-        className={`grid place-items-center bg-gradient-to-br from-button to-[#355EA9] text-6xl text-white/40 ${className}`}
+        className={`grid place-items-center bg-gradient-to-br from-button to-primary text-6xl text-white/40 ${className}`}
       >
         <IoDice aria-hidden="true" />
       </div>

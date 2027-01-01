@@ -11,6 +11,26 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Donkere, smalle schuifbalken die bij de rest passen */
+html {
+  background: #1e203c;
+  scrollbar-color: #505263 transparent;
+}
+
+dialog,
+dialog *,
+main * {
+  scrollbar-width: thin;
+}
+
+/* Overal dezelfde rand als je met Tab door de pagina gaat */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #7da2e8;
+    outline-offset: 2px;
+  }
+}
+
 /* Geen pijltjes in getalvelden */
 input[type="number"] {
   appearance: textfield;
@@ -29,7 +49,13 @@ html:has(dialog[open]) {
 }
 
 .modal::backdrop {
-  background: rgb(0 0 0 / 0.65);
+  background: rgb(13 14 28 / 0.75);
+}
+
+@media (min-width: 640px) {
+  .modal::backdrop {
+    backdrop-filter: blur(4px);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

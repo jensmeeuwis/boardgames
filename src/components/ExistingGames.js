@@ -58,7 +58,7 @@ export default function ExistingGames({
       {results?.length > 0 && (
         <section
           aria-label="Bestaande spellen"
-          className="rounded-lg border border-[#7da2e8]/50 p-4"
+          className="rounded-xl border border-accent/40 bg-primary/10 p-4"
         >
           <p className="mb-3 text-sm font-medium">
             Bestaat al. Voeg het toe aan je spellen, of zet het op je wishlist.
@@ -69,7 +69,7 @@ export default function ExistingGames({
                 <BoardgameImage
                   src={game.imageUrl}
                   alt=""
-                  className="h-12 w-12 shrink-0 rounded-md !text-2xl"
+                  className="h-12 w-12 shrink-0 rounded-lg !text-2xl"
                 />
                 <div className="mr-auto min-w-0">
                   <p className="truncate font-medium">{game.name}</p>

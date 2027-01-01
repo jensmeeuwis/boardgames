@@ -11,7 +11,8 @@ export default function BoardgameFacts({
   boardgame,
   className = "",
   compact, // alleen spelers en speelduur
-  wrap, // toon lange teksten helemaal in plaats van afgekort
+  divided, // met een lijn erboven
+  tiles, // elk in een eigen vakje, met lange teksten helemaal zichtbaar
 }) {
   const { minPlayers, maxPlayers, minDuration, maxDuration } = boardgame;
 
@@ -42,23 +43,23 @@ export default function BoardgameFacts({
 
   return (
     <dl
-      className={`${compact ? "flex flex-wrap gap-x-3 gap-y-1 text-xs" : "grid grid-cols-2 gap-x-3 gap-y-2 text-sm"} ${className}`}
+      className={`${compact ? "flex flex-wrap gap-x-3 gap-y-1 text-xs" : `grid grid-cols-2 text-sm ${tiles ? "gap-2" : "gap-x-3 gap-y-2"}`} ${divided ? "border-t border-line pt-3" : ""} ${className}`}
     >
       {facts.map(({ label, icon: Icon, value }) => (
         <div
           key={label}
-          className={`flex min-w-0 items-center ${compact ? "gap-1" : "gap-2"}`}
+          className={`flex min-w-0 items-center ${compact ? "gap-1" : "gap-2"} ${tiles ? "rounded-xl bg-button px-3 py-2.5" : ""}`}
         >
           <dt className="shrink-0" title={label}>
             <Icon
               aria-hidden="true"
-              className={`text-[#9dbaf0] ${compact ? "h-4 w-4" : "h-5 w-5"}`}
+              className={`text-accent-light ${compact ? "h-4 w-4" : "h-5 w-5"}`}
             />
             <span className="sr-only">{label}</span>
           </dt>
           <dd
             title={value}
-            className={`text-gray-200 ${wrap ? "min-w-0 break-words" : "truncate"}`}
+            className={`text-gray-200 ${tiles ? "min-w-0 break-words" : "truncate"}`}
           >
             {value}
           </dd>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getAllUsers, setRole } from "../api/users";
 import { getRoleName, ROLES } from "../utils/roles";
+import Avatar from "./Avatar";
 import Field from "./Field";
 import Modal from "./Modal";
 import Select from "./Select";
@@ -118,12 +119,13 @@ export default function AdminPanel({
             )}
 
             {users && (
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-2">
                 {visibleUsers.map((user) => (
                   <li
                     key={user.id}
-                    className="flex flex-wrap items-center gap-3 rounded-lg bg-button p-3"
+                    className="flex flex-wrap items-center gap-3 rounded-xl bg-button p-3"
                   >
+                    <Avatar name={user.name} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">
                         {user.name}

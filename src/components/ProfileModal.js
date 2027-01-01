@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { IoLogOutOutline, IoShieldCheckmarkOutline } from "react-icons/io5";
+import Avatar from "./Avatar";
+import { buttonClass } from "./buttonStyles";
 import Modal from "./Modal";
 import FriendsTab from "./FriendsTab";
 import GroupsTab from "./GroupsTab";
@@ -53,12 +55,7 @@ export default function ProfileModal({
     <Modal title="Profiel" onClose={onClose} closeOnBackdrop>
       <div className="flex flex-col gap-6 p-6 sm:p-8">
         <div className="flex items-center gap-4 pr-12">
-          <span
-            aria-hidden="true"
-            className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#f6f1e4] text-3xl font-bold text-[#1E203C]"
-          >
-            {profile.username[0].toUpperCase()}
-          </span>
+          <Avatar name={profile.username} size="large" />
           <div className="min-w-0">
             <h2 className="truncate text-2xl font-semibold">
               {profile.username}
@@ -67,7 +64,7 @@ export default function ProfileModal({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-button px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-button px-4 py-3">
           <div className="mr-auto">
             <p className="text-sm text-gray-300">Jouw vriendcode</p>
             <p className="text-xl font-semibold tracking-wider">{code}</p>
@@ -75,7 +72,7 @@ export default function ProfileModal({
           <button
             type="button"
             onClick={copyCode}
-            className="rounded-lg border border-border px-4 py-2 transition hover:bg-border"
+            className={buttonClass("secondary", "small")}
           >
             {copied ? "Gekopieerd" : "Kopieer"}
           </button>
@@ -122,23 +119,28 @@ export default function ProfileModal({
           />
         )}
 
-        {onAdmin && (
+        <div className="flex flex-col gap-3 border-t border-line pt-6 sm:flex-row">
+          {onAdmin && (
+            <button
+              type="button"
+              onClick={onAdmin}
+              className={`flex-1 ${buttonClass("primary")}`}
+            >
+              <IoShieldCheckmarkOutline
+                aria-hidden="true"
+                className="text-xl"
+              />{" "}
+              Adminpaneel
+            </button>
+          )}
           <button
             type="button"
-            onClick={onAdmin}
-            className="flex items-center justify-center gap-2 rounded-lg bg-[#355EA9] px-4 py-3 font-medium transition hover:bg-[#4270c4]"
+            onClick={onLogout}
+            className={`flex-1 ${buttonClass()}`}
           >
-            <IoShieldCheckmarkOutline aria-hidden="true" className="text-xl" />{" "}
-            Adminpaneel
+            <IoLogOutOutline aria-hidden="true" className="text-xl" /> Uitloggen
           </button>
-        )}
-        <button
-          type="button"
-          onClick={onLogout}
-          className="flex items-center justify-center gap-2 rounded-lg border border-border bg-button px-4 py-3 transition hover:bg-border"
-        >
-          <IoLogOutOutline aria-hidden="true" className="text-xl" /> Uitloggen
-        </button>
+        </div>
       </div>
     </Modal>
   );

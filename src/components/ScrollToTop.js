@@ -29,7 +29,7 @@ export default function ScrollToTop() {
       onClick={goToTop}
       aria-label="Naar boven"
       title="Naar boven"
-      className="fixed bottom-5 right-5 z-10 grid h-14 w-14 place-items-center rounded-full border border-border bg-button text-2xl shadow-lg shadow-black/50 transition hover:bg-border sm:bottom-8 sm:right-8"
+      className="fixed bottom-5 right-5 z-10 grid h-12 w-12 place-items-center rounded-full border border-line bg-button text-xl shadow-lg shadow-black/50 transition hover:bg-border sm:bottom-8 sm:right-8"
     >
       <HiOutlineArrowUp aria-hidden="true" />
     </button>

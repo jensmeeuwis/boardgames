@@ -12,12 +12,12 @@ import {
 import Logo from "./Logo";
 
 const iconButtonClass =
-  "relative grid h-11 w-11 shrink-0 place-items-center rounded-lg text-2xl transition hover:bg-border";
+  "relative grid h-11 w-11 shrink-0 place-items-center rounded-xl text-2xl transition hover:bg-border";
 
 function FilterCount({ count }) {
   if (count === 0) return null;
   return (
-    <span className="absolute right-0 top-0 grid h-5 w-5 place-items-center rounded-full bg-[#f6f1e4] text-xs font-bold text-[#1E203C]">
+    <span className="absolute right-0 top-0 grid h-5 w-5 place-items-center rounded-full bg-cream text-xs font-bold text-page">
       {count}
     </span>
   );
@@ -46,7 +46,7 @@ export default function Header({
     : "Filters inklappen";
 
   return (
-    <header className="sticky top-0 z-30 flex h-[4.5rem] items-center justify-between gap-1 border-b border-border bg-button px-3 sm:gap-2 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-[4.5rem] items-center justify-between gap-1 border-b border-line bg-button px-3 shadow-lg shadow-black/20 sm:gap-2 sm:px-6">
       {/* Beide zijkanten zijn even breed, zodat de zoekbalk in het midden staat */}
       <div className="flex items-center gap-2 md:flex-1">
         <button
@@ -92,7 +92,7 @@ export default function Header({
           placeholder="Zoeken..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="block w-full rounded-lg border border-border bg-[#1E203C] py-2.5 pl-10 pr-3 text-base outline-none transition placeholder:text-gray-400 focus:border-[#7da2e8] focus:ring-2 focus:ring-[#7da2e8]/40"
+          className="block w-full rounded-xl border border-line bg-page py-2.5 pl-10 pr-3 text-base outline-none transition hover:border-white/25 placeholder:text-gray-400 focus:border-accent focus:ring-2 focus:ring-accent/40"
         />
       </div>
 
@@ -111,7 +111,7 @@ export default function Header({
           onClick={onAdd}
           aria-label="Bordspel toevoegen"
           title="Bordspel toevoegen"
-          className={`${iconButtonClass} bg-[#355EA9] hover:bg-[#4270c4]`}
+          className={`${iconButtonClass} bg-primary hover:bg-primary-hover`}
         >
           <IoAdd />
         </button>
@@ -124,7 +124,7 @@ export default function Header({
               : "Profiel"
           }
           title="Profiel"
-          className={`${iconButtonClass} bg-[#f6f1e4] !text-xl font-bold text-[#1E203C] hover:bg-white`}
+          className={`${iconButtonClass} bg-cream !text-xl font-bold text-page hover:bg-white`}
         >
           {username[0].toUpperCase()}
           {requestCount > 0 && (

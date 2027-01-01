@@ -1,6 +1,6 @@
 import React from "react";
 
-const tagClass = "rounded-full px-2.5 py-1 text-xs font-medium";
+const tagClass = "rounded-full px-2.5 py-0.5 text-xs font-medium leading-5";
 
 // Met max toon je alleen de eerste tags, met daarachter hoeveel er nog zijn
 export default function CategoryTags({ categories, max = Infinity }) {
@@ -16,7 +16,7 @@ export default function CategoryTags({ categories, max = Infinity }) {
       {visible.map((category) => (
         <span
           key={category}
-          className={`${tagClass} bg-[#355EA9]/50 text-[#dbe7ff]`}
+          className={`${tagClass} bg-primary/50 text-[#dbe7ff]`}
         >
           {category}
         </span>
@@ -24,7 +24,7 @@ export default function CategoryTags({ categories, max = Infinity }) {
       {hidden.length > 0 && (
         <span
           title={hidden.join(", ")}
-          className={`${tagClass} border border-border text-gray-300`}
+          className={`${tagClass} border border-line text-gray-300`}
         >
           +{hidden.length}
         </span>

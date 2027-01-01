@@ -54,7 +54,7 @@ export default function Logo({ className = "" }) {
     >
       <LogoMark className="h-[1.5em] w-[1.5em] shrink-0 drop-shadow-lg" />
       <span>
-        Board<span className="text-[#9dbaf0]">Games</span>
+        Board<span className="text-accent-light">Games</span>
       </span>
     </span>
   );

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { buttonClass } from "./buttonStyles";
 import Field from "./Field";
 
 // Voor bestaande accounts die nog geen naam hebben
@@ -6,13 +7,13 @@ export default function NameForm({ onSubmit }) {
   const [name, setName] = useState("");
 
   return (
-    <div className="grid min-h-screen place-items-center bg-gradient-to-b from-button to-[#355EA9] p-4 text-white">
+    <div className="grid min-h-screen place-items-center bg-gradient-to-b from-button to-primary p-4 text-white">
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim()) onSubmit(name.trim());
         }}
-        className="flex w-full max-w-md flex-col gap-5 rounded-3xl bg-[#1E203C] p-8 shadow-2xl shadow-black/50"
+        className="flex w-full max-w-md flex-col gap-5 rounded-3xl bg-page p-8 shadow-2xl shadow-black/50 ring-1 ring-white/10"
       >
         <h1 className="text-3xl font-semibold">Hoe heet je?</h1>
         <p className="text-gray-300">
@@ -29,7 +30,7 @@ export default function NameForm({ onSubmit }) {
         />
         <button
           type="submit"
-          className="rounded-lg bg-[#355EA9] px-5 py-3 text-lg font-medium transition hover:bg-[#4270c4]"
+          className={buttonClass("primary", "large")}
         >
           Verder
         </button>

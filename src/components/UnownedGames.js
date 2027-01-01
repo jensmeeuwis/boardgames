@@ -5,6 +5,7 @@ import {
   subscribeToCatalog,
 } from "../api/boardgames";
 import { getUnownedGames } from "../utils/boardgames";
+import { buttonClass } from "./buttonStyles";
 import BoardgameImage from "./BoardgameImage";
 import SmallButton from "./SmallButton";
 
@@ -91,16 +92,16 @@ export default function UnownedGames({ users, onDelete }) {
           {error}
         </p>
       )}
-      <ul className="flex flex-col gap-3 empty:hidden">
+      <ul className="flex flex-col gap-2 empty:hidden">
         {unowned.map((game) => (
           <li
             key={game.id}
-            className="flex flex-wrap items-center gap-3 rounded-lg bg-button p-3"
+            className="flex flex-wrap items-center gap-3 rounded-xl bg-button p-3"
           >
             <BoardgameImage
               src={game.imageUrl}
               alt=""
-              className="h-14 w-14 shrink-0 rounded-md !text-2xl"
+              className="h-14 w-14 shrink-0 rounded-lg !text-2xl"
             />
             {/* Op een telefoon komt de knop onder de tekst */}
             <div className="min-w-0 flex-1 basis-[calc(100%-5rem)] sm:basis-0">
@@ -118,7 +119,7 @@ export default function UnownedGames({ users, onDelete }) {
                 </p>
               )}
               {game.wishedBy.length > 0 && (
-                <p className="text-sm text-[#9dbaf0]">
+                <p className="text-sm text-accent-light">
                   Op de wishlist van {game.wishedBy.map(getName).join(", ")}
                 </p>
               )}
@@ -142,7 +143,7 @@ export default function UnownedGames({ users, onDelete }) {
                   type="button"
                   disabled={busy}
                   onClick={() => remove(game)}
-                  className="rounded-lg bg-red-700 px-3 py-2 text-sm transition hover:bg-red-600 disabled:opacity-60"
+                  className={buttonClass("danger", "small")}
                 >
                   {busy ? "Verwijderen..." : "Ja, verwijder"}
                 </button>

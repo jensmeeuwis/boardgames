@@ -6,7 +6,7 @@ const LEVELS = [
   { label: "", color: "" },
   { label: "Zwak", color: "bg-red-400" },
   { label: "Matig", color: "bg-amber-400" },
-  { label: "Goed", color: "bg-[#7da2e8]" },
+  { label: "Goed", color: "bg-accent" },
   { label: "Sterk", color: "bg-green-400" },
 ];
 

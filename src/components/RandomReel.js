@@ -73,7 +73,7 @@ export default function RandomReel({ boardgames, winner, onDone, onClose }) {
             ))}
           </motion.div>
           {/* Kader waar het gekozen spel in stopt */}
-          <div className="absolute left-1/2 top-2 h-44 w-44 -translate-x-1/2 rounded-2xl border-4 border-[#7da2e8]" />
+          <div className="absolute left-1/2 top-2 h-44 w-44 -translate-x-1/2 rounded-2xl border-4 border-accent" />
         </div>
         <SmallButton onClick={onDone}>Sla over</SmallButton>
       </div>

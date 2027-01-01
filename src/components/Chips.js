@@ -4,6 +4,7 @@ import React from "react";
 export default function Chips({
   label,
   hideLabel, // alleen voor schermlezers
+  translucent, // laat de achtergrond doorschijnen, voor op het verloop
   options,
   selected,
   onChange,
@@ -20,7 +21,11 @@ export default function Chips({
 
   return (
     <fieldset>
-      <legend className={hideLabel ? "sr-only" : "mb-2 text-sm font-medium"}>
+      <legend
+        className={
+          hideLabel ? "sr-only" : "mb-2 text-sm font-medium text-gray-200"
+        }
+      >
         {label}
       </legend>
       <div className="flex flex-wrap gap-2">
@@ -33,8 +38,8 @@ export default function Chips({
             onClick={() => toggle(option)}
             className={`rounded-full border px-3 py-1.5 text-sm transition disabled:pointer-events-none disabled:opacity-40 ${
               selected.includes(option)
-                ? "border-white bg-white font-medium text-[#1E203C]"
-                : "border-border bg-button text-gray-200 hover:bg-border"
+                ? "border-white bg-white font-medium text-page"
+                : `border-line ${translucent ? "bg-page/50" : "bg-button"} text-gray-200 hover:border-white/25 hover:bg-border`
             }`}
           >
             {option}

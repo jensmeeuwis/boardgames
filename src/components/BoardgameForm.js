@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { buttonClass } from "./buttonStyles";
 import Modal from "./Modal";
 import ExistingGames from "./ExistingGames";
 import Field from "./Field";
@@ -117,7 +118,7 @@ export default function BoardgameForm({
   return (
     <Modal title={title} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5 p-6 sm:p-8">
-        <h2 className="pr-12 text-3xl font-semibold">{title}</h2>
+        <h2 className="pr-12 text-2xl font-semibold sm:text-3xl">{title}</h2>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
@@ -140,8 +141,8 @@ export default function BoardgameForm({
             />
           ) : (
             <div>
-              <p className="mb-2 text-sm font-medium">Locatie</p>
-              <p className="truncate rounded-lg border border-border px-4 py-3 text-white">
+              <p className="mb-1.5 text-sm font-medium text-gray-200">Locatie</p>
+              <p className="truncate rounded-xl border border-line px-4 py-2.5 text-white">
                 {boardgame ? boardgame.locations.join(", ") : me.name}
               </p>
             </div>
@@ -224,7 +225,7 @@ export default function BoardgameForm({
           <button
             type="submit"
             disabled={saving || loadingImage}
-            className="w-full rounded-lg bg-[#355EA9] px-5 py-3 text-lg font-medium transition hover:bg-[#4270c4] disabled:opacity-60"
+            className={buttonClass("primary", "large")}
           >
             {saving ? "Opslaan..." : boardgame ? "Opslaan" : "Maak bordspel aan"}
           </button>
