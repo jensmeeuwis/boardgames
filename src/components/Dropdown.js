@@ -126,7 +126,7 @@ export default function Dropdown({
           hideLabel
             ? "sr-only"
             : inline
-            ? "shrink-0 text-gray-300"
+            ? "shrink-0 text-gray-300 max-sm:sr-only"
             : "mb-2 text-sm font-medium"
         }
       >
@@ -166,7 +166,9 @@ export default function Dropdown({
               [position.openUp ? "bottom" : "top"]: `calc(100% + ${GAP}px)`,
               maxHeight: position.maxHeight,
             }}
-            className="absolute inset-x-0 z-10 overflow-y-auto overscroll-contain rounded-lg border border-border bg-button p-1 shadow-2xl shadow-black/60"
+            className={`absolute z-10 overflow-y-auto overscroll-contain rounded-lg border border-border bg-button p-1 shadow-2xl shadow-black/60 ${
+              inline ? "right-0 w-60 min-w-full" : "inset-x-0"
+            }`}
           >
             {children(close)}
           </div>

@@ -417,14 +417,18 @@ export default function Home({ profile }) {
               <BoardgameListSkeleton compact={compact} />
             ) : (
               <>
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-gray-300" aria-live="polite">
+                {/* Blijft tijdens het scrollen onder de zoekbalk staan */}
+                <div className="sticky top-[4.5rem] z-[15] -mx-4 -mt-4 mb-4 flex items-center justify-between gap-3 border-b border-border bg-[#1E203C] px-4 py-3 sm:-mx-8 sm:-mt-8 sm:mb-6 sm:px-8">
+                  <p
+                    className="shrink-0 text-sm text-gray-300 sm:text-base"
+                    aria-live="polite"
+                  >
                     {visibleBoardgames.length}{" "}
                     {visibleBoardgames.length === 1
                       ? "bordspel"
                       : "bordspellen"}
                   </p>
-                  <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
                     <div className="min-w-0 flex-1">
                       <Select
                         id="scope"
