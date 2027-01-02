@@ -61,8 +61,11 @@ export default function ExistingGames({
           className="rounded-xl border border-accent/40 bg-primary/10 p-4"
         >
           <p className="mb-3 text-sm font-medium">
-            Bestaat al. Voeg het toe aan je spellen, of zet het op je wishlist.
+            {results.length === 1
+              ? "Het volgende spel bestaat al. Bedoel je dit spel?"
+              : "De volgende spellen bestaan al. Bedoel je een van deze?"}
           </p>
+          <p className="mb-3 text-sm font-medium"></p>
           <ul className="flex max-h-60 flex-col gap-3 overflow-y-auto">
             {results.map((game) => (
               <li key={game.id} className="flex items-center gap-3">
